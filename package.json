@@ -9,8 +9,8 @@
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.firebase": "4.0.1",
-    "com.riseon.utils": "4.1.0",
+    "com.riseon.firebase": "4.1.0",
+    "com.riseon.utils": "4.2.0",
     "com.google.firebase.remote-config": "13.17.0",
     "com.cysharp.unitask": "2.5.11"
   },

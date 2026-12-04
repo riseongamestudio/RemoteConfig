@@ -6,6 +6,11 @@ Mọi thay đổi đáng kể của `com.riseon.remoteconfig` được ghi ở �
 
 ## [Unreleased]
 
+### Sửa lỗi
+
+- Dev build desktop/WebGL có thể giữ pack mà không cấu hình Firebase mobile. Game nhận `RemoteConfigInitUnsupported` và dùng default trong app; Remote Config ghi đúng một lỗi khởi tạo mỗi lần mở game, không fetch hoặc ghi lỗi lặp khi game đọc key.
+- Dev nâng dependency Firebase Core tối thiểu lên 4.1.0 để build desktop/WebGL đi qua kiểm cấu hình mobile; Utils tối thiểu lên 4.2.0 để trang cài đặt dùng API CodeRename hiện hành. Dev giữ API và asset Remote Config hiện có; game trên mobile/Editor vẫn chờ Firebase ready, kể cả sau lần init lỗi.
+
 ## [1.0.0] - 2026-12-05
 
 ### Sửa lỗi

@@ -17,7 +17,7 @@ namespace RiseOn.RemoteConfig {
     /// The launch load, run once on its own after <see cref="FirebaseInit"/>: sets the in-app defaults and the fetch settings of <see cref="FirebaseRemoteConfigSettings"/>, activates (after a fetch, or what the last launch fetched, as <see cref="FirebaseRemoteConfigSettings.Loading"/> says), and gives every <see cref="RemoteValue{T}"/> its value of launch; live parameters then follow what is published.<br/>
     /// Code that needs the values of launch awaits <see cref="WaitUntilCompleteAsync"/>.<br/>
     /// When loading fails, it waits for the one caller of <see cref="PopResultAsync"/> to retry, or to continue with the values the device has fetched and the in-app defaults for the rest.<br/>
-    /// Where Firebase does not run (see <see cref="FirebaseInit.IsSupported"/>) it completes at once with <see cref="RemoteConfigInitUnsupported"/>, every value keeping its in-app default.
+    /// Where Firebase does not run (see <see cref="FirebaseInit.IsSupported"/>) it logs one error and completes at once with <see cref="RemoteConfigInitUnsupported"/>, every value keeping its in-app default.
     /// </summary>
     public static class RemoteConfigInit {
         private static UniTaskCompletionSource completion = new();
@@ -57,8 +57,8 @@ namespace RiseOn.RemoteConfig {
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Run() {
-            // FirebaseInit has said why; every value already holds its in-app default.
             if (!FirebaseInit.IsSupported) {
+                Debug.LogError($"{nameof(RemoteConfigInit)}: Remote Config does not run on {Application.platform}; every value keeps its in-app default");
                 current.Result.TrySetResult(new RemoteConfigInitUnsupported());
                 completion.TrySetResult();
                 return;

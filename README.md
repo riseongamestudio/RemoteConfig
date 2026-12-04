@@ -7,7 +7,7 @@ với Firebase console ngay trong Editor.
 
 Package `com.riseon.remoteconfig`, namespace `RiseOn.RemoteConfig`.
 
-Dev cài Firebase Core 4.0.1 từ registry theo `package.json`; Core cung cấp khởi tạo app và quyền truy cập console cho trang Remote Config.
+Dev cài Firebase Core 4.1.0 từ registry theo `package.json`; Core cung cấp khởi tạo app và quyền truy cập console cho trang Remote Config.
 
 ## Mục lục
 
@@ -33,8 +33,8 @@ Dev cài Firebase Core 4.0.1 từ registry theo `package.json`; Core cung cấp 
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Các mục của trang cài đặt |
-| `com.riseon.firebase` 4.0.1 | Tự cài theo `package.json` | Khởi động Firebase, project trong file cấu hình |
-| `com.riseon.utils` 4.1.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
+| `com.riseon.firebase` 4.1.0 | Tự cài theo `package.json` | Khởi động Firebase, project trong file cấu hình |
+| `com.riseon.utils` 4.2.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
 | `com.google.firebase.remote-config` 13.17.0 | Tự cài theo `package.json`, từ registry RiseOn | Firebase Remote Config SDK |
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | [Firebase CLI](https://firebase.google.com/docs/cli) | `npm install -g firebase-tools` | Chỉ khi [kéo và đẩy](#kéo-và-đẩy-với-firebase-console) qua tài khoản Google |
@@ -194,6 +194,17 @@ key khi key khác đổi tên hay bị xóa; giá trị của field đó đọc 
 | `Json` | `string` | `JSON` |
 
 ## Luồng khi mở game
+
+Dev build desktop hoặc WebGL có thể giữ pack và không cần cấu hình Firebase mobile.
+Game nhận `RemoteConfigInitUnsupported`, task `WaitUntilCompleteAsync()` hoàn thành
+ngay và các key giữ giá trị mặc định trong app. Mỗi lần mở game, dev thấy một lỗi
+khởi tạo từ Remote Config và một lỗi riêng từ Firebase; đọc key không ghi thêm lỗi
+và pack không gọi SDK để fetch hoặc nghe cập nhật. Dev vẫn cần Apply keys và sửa
+tham số sai kiểu trước khi build trên mọi target.
+
+Dev chạy Android, iOS hoặc Editor dùng luồng sau. Nếu Firebase khởi tạo lỗi, game
+vẫn chờ Firebase ready sau retry trước khi Remote Config gọi SDK; milestone
+`WaitUntilFirstAttemptFinishedAsync()` không mở gate này.
 
 1. Trước khi scene đầu load, pack chờ `FirebaseInit.WaitUntilCompleteAsync()`.
 2. Đặt giá trị mặc định trong app và cài đặt fetch (lần đầu của mỗi lần mở game).
