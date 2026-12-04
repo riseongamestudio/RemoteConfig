@@ -7,7 +7,7 @@ với Firebase console ngay trong Editor.
 
 Package `com.riseon.remoteconfig`, namespace `RiseOn.RemoteConfig`.
 
-Dev làm việc với bản nguồn đặt clone Firebase Core tại `D:/Unity/Projects/Firebase/Core` theo dependency `file:` trong `package.json`; Core cung cấp khởi tạo app và quyền truy cập console cho trang Remote Config.
+Dev cài Firebase Core 4.0.1 từ registry theo `package.json`; Core cung cấp khởi tạo app và quyền truy cập console cho trang Remote Config.
 
 ## Mục lục
 
@@ -33,8 +33,8 @@ Dev làm việc với bản nguồn đặt clone Firebase Core tại `D:/Unity/P
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Các mục của trang cài đặt |
-| `com.riseon.firebase` từ clone local | Tự cài theo `package.json` | Khởi động Firebase, project trong file cấu hình |
-| `com.riseon.utils` 4.0.1 | Tự cài theo `package.json` | Các mục của trang cài đặt |
+| `com.riseon.firebase` 4.0.1 | Tự cài theo `package.json` | Khởi động Firebase, project trong file cấu hình |
+| `com.riseon.utils` 4.1.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
 | `com.google.firebase.remote-config` 13.17.0 | Tự cài theo `package.json`, từ registry RiseOn | Firebase Remote Config SDK |
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | [Firebase CLI](https://firebase.google.com/docs/cli) | `npm install -g firebase-tools` | Chỉ khi [kéo và đẩy](#kéo-và-đẩy-với-firebase-console) qua tài khoản Google |
@@ -68,7 +68,7 @@ lấy từ registry RiseOn dù OpenUPM khai `com.google`.
     }
   ],
   "dependencies": {
-    "com.riseon.remoteconfig": "5.0.0"
+    "com.riseon.remoteconfig": "1.0.0"
   }
 }
 ```
