@@ -1,0 +1,19 @@
+{
+  "name": "RiseOn.RemoteConfig.Tests.EditMode",
+  "rootNamespace": "RiseOn.RemoteConfig.Tests.EditMode",
+  "references": [
+    "RiseOn.RemoteConfig",
+    "UniTask",
+    "RiseOn.RemoteConfig.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
