@@ -68,7 +68,7 @@ lấy từ registry RiseOn dù OpenUPM khai `com.google`.
     }
   ],
   "dependencies": {
-    "com.riseon.remoteconfig": "1.0.0"
+    "com.riseon.remoteconfig": "1.0.1"
   }
 }
 ```
