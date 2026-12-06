@@ -6,6 +6,19 @@ Mọi thay đổi đáng kể của `com.riseon.remoteconfig` được ghi ở �
 
 ## [Unreleased]
 
+### Version đề xuất: 2.0.0 (major)
+
+- Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Remote Config; báo cáo vẫn giữ lỗi SDK. Dev chỉnh Editor simulation trong mục Fetch; người bảo trì kiểm cùng Firebase Core 5.0.0.
+- Dev tích hợp dùng `RemoteConfigInit.Boot` qua Bootstrapper; step mặc định bật, chặn gameplay và báo outcome theo contract BootResult.
+- Dev bỏ lời gọi PopResultAsync và các callback Retry/Continue của result; dev xử lý recovery qua Bootstrapper và lấy task WhenReady mới sau Retry.
+- Dev cài Bootstrapper tối thiểu 3.0.0 và Utils tối thiểu 5.1.1; dev gọi API trước Boot nhận lỗi rõ thay vì chờ ngầm.
+- Dev tạo settings tại `Assets/RiseOn/RemoteConfig/Resources/`; dev chuyển asset cũ từ `Assets/RiseOn/Resources/` bằng Project window, giữ `.meta`, trước khi build mobile.
+- Dev cài Firebase tối thiểu 5.0.0 cùng đợt; RemoteConfigInit.Boot khai Requires(FirebaseInit.Boot). Dev chọn simulation qua step; Native yêu cầu Firebase Native.
+- Dev dùng Project/RiseOn/RemoteConfig và chuyển file key từ `Assets/RiseOn/RemoteConfig/` vào `Assets/RiseOn/RemoteConfig/Generated/`, giữ `.meta`, rồi Apply generated keys.
+- Dev chọn Apply generated keys hoặc Discard parameter edits khi rời trang có key chưa Apply; Revert parameter edits phục hồi snapshot gồm default/Live, giữ Fetch/Boot và source đã Refactor.
+- Dev dùng Continue qua Bootstrapper để chấp nhận cache/default với outcome Degraded; lỗi activate cache/default vẫn Failed. Desktop/WebGL giữ default, NotApplicable và một lỗi lúc Boot.
+
+
 ## [1.0.1] - 2026-12-05
 
 ### Sửa lỗi

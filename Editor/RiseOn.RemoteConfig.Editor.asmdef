@@ -6,7 +6,8 @@
         "RiseOn.Firebase.Editor",
         "RiseOn.RemoteConfig",
         "UniTask",
-        "RiseOn.Utils.Editor"
+        "RiseOn.Utils.Editor",
+        "RiseOn.Bootstrapper"
     ],
     "includePlatforms": [
         "Editor"

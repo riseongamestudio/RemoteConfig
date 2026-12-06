@@ -2,8 +2,10 @@
 using RiseOn.Utils;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using RiseOn.Bootstrapper;
 
 namespace RiseOn.RemoteConfig {
+    internal enum EditorStartup { Success, Failure, Native }
     /// <summary>The loading strategies of Firebase's Remote Config docs that a game with a boot screen can use.</summary>
     internal enum RemoteConfigLoading {
         /// <summary>Fetch and activate before the values of launch; the boot screen waits up to the fetch timeout.</summary>
@@ -16,6 +18,25 @@ namespace RiseOn.RemoteConfig {
     /// The project's Remote Config parameters and fetch settings, edited in Project Settings > RiseOn > Remote Config and kept in a Resources asset that <see cref="RemoteConfigInit"/> reads at launch.
     /// </summary>
     internal sealed class FirebaseRemoteConfigSettings : ScriptableObject {
+
+        private static FirebaseRemoteConfigSettings current;
+        internal static FirebaseRemoteConfigSettings Current => current ? current : current = Load();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCache() { current = null; }
+
+        [SerializeField, HideInInspector]
+        internal BootStepSettings boot = CreateBoot();
+        private static BootStepSettings CreateBoot() {
+            var result = new BootStepSettings { FailureTitle = "Game settings unavailable", FailureMessage = "We could not load the game settings. Try again or continue with the stored settings." };
+            result.Stages.Add(new("Load", "Loading game settings"));
+            result.Actions.Add(BootAction.Continue);
+            return result;
+        }
+
+        [SerializeField, SectionGroup("Fetch"), LabelText("Editor simulation")]
+        [Tooltip("Success uses the pack simulation without contacting Firebase. Failure tests Boot recovery. Native uses the installed Firebase SDK and project config.")]
+        internal EditorStartup editorStartup = EditorStartup.Success;
+
         public const string ResourceName = "RiseOnRemoteConfigSettings";
 
         [SerializeField]

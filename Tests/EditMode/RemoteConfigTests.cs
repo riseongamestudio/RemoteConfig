@@ -39,7 +39,7 @@ namespace RiseOn.RemoteConfig.Tests {
             Assert.That(path, Is.EqualTo("Packages/com.riseon.remoteconfig/Runtime/FirebaseRemoteConfigSettings.cs"));
             var script = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.MonoScript>(path);
             Assert.That(script.GetClass(), Is.EqualTo(typeof(FirebaseRemoteConfigSettings)));
-            Assert.That(RemoteConfigSettingsProvider.PagePath, Is.EqualTo("Project/RiseOn/Remote Config"));
+            Assert.That(RemoteConfigSettingsProvider.PagePath, Is.EqualTo("Project/RiseOn/RemoteConfig"));
         }
 
         [Test]
@@ -82,7 +82,7 @@ namespace RiseOn.RemoteConfig.Tests {
                     () => UniTask.FromResult<RemoteConfigInitResult>(new RemoteConfigInitSucceeded()), () => UniTask.CompletedTask);
                 Assert.That(result, Is.TypeOf<RemoteConfigInitFailed>());
                 Assert.That(((RemoteConfigInitFailed)result).Error, Is.TypeOf<FormatException>());
-                Assert.That(RemoteConfigInit.WaitUntilCompleteAsync().Status, Is.EqualTo(UniTaskStatus.Pending));
+                Assert.That(RemoteConfigInit.IsReady, Is.False);
                 Assert.That(coins.Value, Is.EqualTo(20));
                 Assert.That(lives.Value, Is.EqualTo(20));
                 Assert.That(changes, Is.Zero);
@@ -100,7 +100,7 @@ namespace RiseOn.RemoteConfig.Tests {
                 var result = (RemoteConfigInitFailed)RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "abc",
                     () => UniTask.FromResult(RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "30", null, null)), null);
                 Assert.That(result.RetryAsync().GetAwaiter().GetResult(), Is.TypeOf<RemoteConfigInitSucceeded>());
-                Assert.That(RemoteConfigInit.WaitUntilCompleteAsync().Status, Is.EqualTo(UniTaskStatus.Succeeded));
+                Assert.That(RemoteConfigInit.IsReady, Is.True);
                 Assert.That(value.Value, Is.EqualTo(30));
             } finally {
                 ResetLaunch();
@@ -120,9 +120,9 @@ namespace RiseOn.RemoteConfig.Tests {
                         Assert.That(continued, Is.TypeOf<RemoteConfigInitSucceeded>());
                         return UniTask.CompletedTask;
                     });
-                Assert.That(RemoteConfigInit.WaitUntilCompleteAsync().Status, Is.EqualTo(UniTaskStatus.Pending));
+                Assert.That(RemoteConfigInit.IsReady, Is.False);
                 result.ContinueAsync().GetAwaiter().GetResult();
-                Assert.That(RemoteConfigInit.WaitUntilCompleteAsync().Status, Is.EqualTo(UniTaskStatus.Succeeded));
+                Assert.That(RemoteConfigInit.IsReady, Is.True);
                 Assert.That(value.Value, Is.EqualTo(20));
             } finally {
                 ResetLaunch();

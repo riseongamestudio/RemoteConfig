@@ -1,0 +1,53 @@
+﻿using System;
+using System.Threading;
+using System.Threading.Tasks;
+using RiseOn.Bootstrapper;
+using UnityEngine;
+using RiseOn.Firebase;
+
+namespace RiseOn.RemoteConfig {
+    internal enum RemoteConfigBootStage { Load }
+
+    internal sealed class RemoteConfigInitBootStep : BootStep {
+        private RemoteConfigInitFailed failure;
+        public override BootStepSettings Settings => FirebaseRemoteConfigSettings.Current.boot;
+        public override UnityEngine.Object SettingsOwner => FirebaseRemoteConfigSettings.Current;
+        public override string Name => "Remote Config";
+        public override bool CanRetry => true;
+        public override void Declare(BootDeclaration declaration) {
+            declaration.Requires(FirebaseInit.Boot);
+            declaration.Stages<RemoteConfigBootStage>();
+        }
+        public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+            try {
+                context?.Begin(RemoteConfigBootStage.Load);
+                context?.Indeterminate();
+                failure = null;
+                var result = await RemoteConfigInit.StartAsync(token);
+                failure = result as RemoteConfigInitFailed;
+                return result switch {
+                    RemoteConfigInitUnsupported => BootResult.NotApplicable("RemoteConfig supports Android and iOS only", postcondition: true),
+                    RemoteConfigInitFailed failed => Failure(failed.Error, failed.CanContinue, failed.Throttled),
+                    RemoteConfigInitSucceeded => BootResult.Succeeded(Application.isEditor && FirebaseRemoteConfigSettings.Current.editorStartup is not EditorStartup.Native ? "Editor simulation" : "Firebase SDK"),
+                    _ => throw new InvalidOperationException("Unknown RemoteConfig result")
+                };
+            } catch (OperationCanceledException) { return BootResult.Canceled("RemoteConfig startup canceled"); }
+            catch (Exception error) { return Failure(error); }
+        }
+        public override async Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
+            if (action is BootAction.Retry) return await ExecuteAsync(context, token);
+            if (action is not BootAction.Continue || failure == null) throw new InvalidOperationException("No Remote Config failure can be continued.");
+            try {
+                token.ThrowIfCancellationRequested();
+                await failure.ContinueAsync();
+                token.ThrowIfCancellationRequested();
+                return BootResult.Degraded("Player chose stored values and in-app defaults after Remote Config failed", postcondition: RemoteConfigInit.IsReady);
+            } catch (OperationCanceledException) { return BootResult.Canceled("Remote Config recovery canceled"); }
+            catch (Exception error) { return Failure(error); }
+        }
+        private BootResult Failure(Exception error, bool canContinue = false, bool throttled = false) {
+            return BootResult.Failed(new BootFailure("RiseOn.RemoteConfig", throttled ? "Throttled" : error.GetType().Name, "Load", Settings.FailureTitle, Settings.FailureMessage,
+                (canContinue ? new[] { BootAction.Retry, BootAction.Continue } : new[] { BootAction.Retry }), exception: error));
+        }
+    }
+}

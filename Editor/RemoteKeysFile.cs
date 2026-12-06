@@ -21,7 +21,7 @@ namespace RiseOn.RemoteConfig.Editor {
     /// </summary>
     internal static class RemoteKeysFile {
         // Unity hands a project's *.{generator assembly}.additionalfile to that generator.
-        internal const string FilePath = "Assets/RiseOn/RemoteConfig/Keys.RiseOnRemoteConfigGenerator.additionalfile";
+        internal const string FilePath = "Assets/RiseOn/RemoteConfig/Generated/Keys.RiseOnRemoteConfigGenerator.additionalfile";
 
         // The parameters as they were the last time the page saw them match the file, for Revert. In Library, as only this machine kept them.
         private const string AppliedPath = "Library/RiseOn/RemoteConfigApplied.json";
@@ -225,7 +225,6 @@ namespace RiseOn.RemoteConfig.Editor {
             }
         }
 
-
     }
 
     /// <summary>Stops a build whose RemoteKeys would not match the parameters it reads.</summary>
@@ -233,6 +232,7 @@ namespace RiseOn.RemoteConfig.Editor {
         public int callbackOrder => 0;
 
         public void OnPreprocessBuild(BuildReport report) {
+            if (report != null && report.summary.platform is not BuildTarget.Android and not BuildTarget.iOS) return;
             if (RemoteConfigSettingsProvider.OutsideResources() is { } outside) throw new BuildFailedException($"Remote Config: {outside} Move it in Project Settings > RiseOn > Remote Config.");
 
             var settings = RemoteConfigSettingsProvider.Find();

@@ -1,36 +1,28 @@
-﻿using RiseOn.Firebase;
-using System;
+﻿using System;
 using Cysharp.Threading.Tasks;
 
 namespace RiseOn.RemoteConfig {
-    /// <summary>How one launch fetch ended: <see cref="RemoteConfigInitSucceeded"/>, <see cref="RemoteConfigInitFailed"/> or <see cref="RemoteConfigInitUnsupported"/>.</summary>
-    public abstract class RemoteConfigInitResult {
+    internal abstract class RemoteConfigInitResult {
         private protected RemoteConfigInitResult() { }
     }
 
-    public sealed class RemoteConfigInitSucceeded : RemoteConfigInitResult {
+    internal sealed class RemoteConfigInitSucceeded : RemoteConfigInitResult {
         internal RemoteConfigInitSucceeded() { }
     }
 
-    /// <summary>Firebase does not run on this platform (see <see cref="FirebaseInit.IsSupported"/>): nothing was fetched, every value keeps its in-app default.</summary>
-    public sealed class RemoteConfigInitUnsupported : RemoteConfigInitResult {
+    internal sealed class RemoteConfigInitUnsupported : RemoteConfigInitResult {
         internal RemoteConfigInitUnsupported() { }
     }
 
-    /// <summary>
-    /// The fetch failed (no network, timeout, throttled), Firebase refused the defaults, settings or activation, or a launch value was invalid.<br/>
-    /// Until its owner retries or continues, everything awaiting <see cref="RemoteConfigInit.WaitUntilCompleteAsync"/> keeps waiting and every value stays its in-app default.
-    /// </summary>
-    public sealed class RemoteConfigInitFailed : RemoteConfigInitResult {
+    internal sealed class RemoteConfigInitFailed : RemoteConfigInitResult {
         private readonly Func<UniTask<RemoteConfigInitResult>> retry;
         private readonly Func<UniTask>                         proceed;
         private          bool                                  resolved;
 
-        /// <summary>The SDK or value validation error; a failed fetch throws a FirebaseException without a message, and the error <see cref="RemoteConfigInit"/> logs names the SDK's reason.</summary>
-        public Exception Error { get; }
+        internal Exception Error { get; }
+        internal bool CanContinue => proceed != null && !resolved;
 
-        /// <summary>Firebase refused the fetch because fetches came too often: a retry is refused too, until the interval passes.</summary>
-        public bool Throttled { get; }
+        internal bool Throttled { get; }
 
         internal RemoteConfigInitFailed(Exception error, bool throttled, Func<UniTask<RemoteConfigInitResult>> retry, Func<UniTask> proceed) {
             Error        = error;
@@ -39,14 +31,12 @@ namespace RiseOn.RemoteConfig {
             this.proceed = proceed;
         }
 
-        /// <summary>Fetches again; the result belongs to the caller and is not handed out by <see cref="RemoteConfigInit.PopResultAsync"/>.</summary>
-        public UniTask<RemoteConfigInitResult> RetryAsync() {
+        internal UniTask<RemoteConfigInitResult> RetryAsync() {
             Resolve();
             return retry();
         }
 
-        /// <summary>Completes with valid fetched values and in-app defaults for missing or invalid remote values; invalid in-app defaults still throw. The next launch fetches again.</summary>
-        public UniTask ContinueAsync() {
+        internal UniTask ContinueAsync() {
             Resolve();
             return proceed();
         }

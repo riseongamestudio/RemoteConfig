@@ -12,7 +12,7 @@ namespace RiseOn.RemoteConfig.Editor {
     /// Edits go straight to the asset, with undo; the keys file waits for the page to close, since writing it recompiles.
     /// </summary>
     internal static class RemoteConfigSettingsProvider {
-        internal const string PagePath = "Project/RiseOn/Remote Config";
+        internal const string PagePath = "Project/RiseOn/RemoteConfig";
 
         private static readonly SettingsTree tree = new();
         private static readonly SectionRows  rows = new();
@@ -40,39 +40,52 @@ namespace RiseOn.RemoteConfig.Editor {
             var drawn = false;
 
             return new SettingsProvider(PagePath, SettingsScope.Project) {
+                label = "Remote Config",
                 guiHandler = _ => {
                     using var page = SettingsPage.Begin();
                     drawn = true;
-                    Draw(LoadOrCreate());
+                    var settings = SettingsAssetUtils.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
+                    if (!settings) {
+                        if (HelpBoxUtils.Draw("Create RemoteConfig settings to configure startup.", MessageType.Info, new GUIContent("Create settings"))) LoadOrCreate();
+                        return;
+                    }
+                    Draw(settings);
                 }
               , deactivateHandler = () => {
                     // Leaving or closing the window asks once, for every edit made here: one write and one recompile, or none.
                     var settings = Find();
-                    if (settings && drawn && !reloading && RemoteKeysFile.IsPending(settings)) AskOnLeave(settings);
+                    if (settings && drawn && !reloading && !RemoteKeysFile.IsCurrent(settings)) AskOnLeave(settings);
                     drawn = false;
                     tree.Dispose();
                 }
               , keywords = new[] { "remote config", "firebase", "parameter", "fetch", "live", "realtime" }
             };
 
-            // Discard needs what the file last matched; without it the choice is to apply now or leave the file waiting, with builds stopped.
-            static void AskOnLeave(FirebaseRemoteConfigSettings settings) {
-                const string Message = "The parameters changed since RemoteKeys was last written.";
-                var revert = RemoteKeysFile.RevertProblem();
-                if (revert == null) {
-                    if (EditorUtility.DisplayDialog("Remote Config", Message, "Apply", "Discard")) RemoteKeysFile.Sync(settings);
-                    else RemoteKeysFile.Revert(settings);
-                } else if (EditorUtility.DisplayDialog("Remote Config", $"{Message} They cannot be discarded: {revert.Substring(revert.IndexOf('\n') + 1)}", "Apply", "Later")) {
-                    RemoteKeysFile.Sync(settings);
-                }
-            }
+        }
+
+        internal static System.Func<string, string, string, string, bool> confirmLeave = EditorUtility.DisplayDialog;
+
+        internal const string ApplyLabel = "Apply generated keys";
+        internal const string RevertLabel = "Revert parameter edits";
+        internal const string LeaveMessage = "Apply generated keys writes the key definitions and recompiles. Discard parameter edits restores the saved parameter snapshot, including defaults and Live. Neither action changes scripts already refactored. Fetch and Boot settings stay saved.";
+
+        internal static void AskOnLeave(FirebaseRemoteConfigSettings settings) {
+            var canApply = RemoteKeysFile.IsPending(settings);
+            var problem = RemoteKeysFile.RevertProblem();
+            var apply = canApply ? ApplyLabel : "Keep invalid edits";
+            var discard = problem == null ? "Discard parameter edits" : "Keep parameter edits";
+            if (confirmLeave("Unapplied Remote Config keys", LeaveMessage + (canApply ? "" : " Fix invalid parameters before applying.") + (problem == null ? "" : " No matching parameter snapshot is available; edits will stay saved."), apply, discard)) {
+                if (canApply) RemoteKeysFile.Sync(settings);
+            } else if (problem == null) RemoteKeysFile.Revert(settings);
         }
 
         /// <summary>The whole page for one settings asset.</summary>
         internal static void Draw(FirebaseRemoteConfigSettings settings) {
+            if (HelpBoxUtils.Draw("Remote Config starts through Bootstrapper and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info, new GUIContent("Configure startup"))) SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrapper");
+
             // The same problems stop the build.
             if (OutsideResources() is { } outside && HelpBoxUtils.Draw(outside, MessageType.Error, new GUIContent("Move it"))) {
-                SettingsAssetUtils.MoveToResources<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
+                MoveSettings();
             }
 
             foreach (var issue in RemoteParameterRules.Issues(settings)) {
@@ -87,11 +100,9 @@ namespace RiseOn.RemoteConfig.Editor {
                 RemoteKeysFile.Remember(settings);
             } else if (RemoteKeysFile.IsPending(settings)) {
                 var revert  = RemoteKeysFile.RevertProblem();
-                var renames = RemoteKeysFile.Renames(settings);
-                var renamed = renames.Count is 0 ? "" : " Renamed keys need Preview renames and explicit Refactor actions before Apply; Apply leaves callers unchanged.";
-                var picked  = HelpBoxUtils.Draw($"{RemoteKeysFile.FilePath} does not list the keys yet, so RemoteKeys is out of date and builds stop. Apply writes it; Revert takes the parameters back to the last time they matched it.{renamed}", MessageType.Warning,
+                var picked  = HelpBoxUtils.Draw("Generated keys are out of date; builds stop until you apply them. Apply generated keys recompiles the key definitions. Revert parameter edits restores the parameter snapshot, including defaults and Live. Fetch, Boot and refactored scripts stay saved.", MessageType.Warning,
                     // Revert then Apply, as Unity's import settings order them.
-                    (new GUIContent("Revert", revert ?? "Takes the parameters back to the last time they matched the keys file, defaults and Live included"), revert == null), (new GUIContent("Apply", "Writes the keys file; Unity recompiles RemoteKeys"), true));
+                    (new GUIContent(RevertLabel, revert ?? "Takes the parameters back to the last time they matched the keys file, defaults and Live included"), revert == null), (new GUIContent(ApplyLabel, "Writes the keys file; Unity recompiles RemoteKeys"), true));
                 if (picked is 1) RemoteKeysFile.Sync(settings);
                 if (picked is 0) {
                     RemoteKeysFile.Revert(settings);
@@ -115,7 +126,7 @@ namespace RiseOn.RemoteConfig.Editor {
 
             // The short sections first, the parameters list, which grows long, last.
             foreach (var child in root.Children) {
-                if (child != parameters) child.Draw();
+                if (child != parameters && child.Name != nameof(FirebaseRemoteConfigSettings.boot)) child.Draw();
             }
 
             using (var section = Section.Foldout("RiseOn.RemoteConfig.Parameters", "Parameters", "The keys the game reads, with the values it uses until a fetch brings the console's.", buttons: 4, padded: false, onFold: (open, alt) => {
@@ -206,8 +217,28 @@ namespace RiseOn.RemoteConfig.Editor {
             }
         }
 
-        /// <summary>The project's settings asset wherever the project keeps it, made empty the first time the page opens.</summary>
-        internal static FirebaseRemoteConfigSettings LoadOrCreate() => SettingsAssetUtils.LoadOrCreate<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
+        internal static void MoveSettings() {
+            var asset = SettingsAssetUtils.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
+            if (!asset) return;
+            const string Folder = "Assets/RiseOn/RemoteConfig/Resources";
+            System.IO.Directory.CreateDirectory(Folder);
+            AssetDatabase.Refresh();
+            var error = AssetDatabase.MoveAsset(AssetDatabase.GetAssetPath(asset), Folder + "/" + FirebaseRemoteConfigSettings.ResourceName + ".asset");
+            if (!string.IsNullOrEmpty(error)) Debug.LogError(error);
+        }
+
+        /// <summary>Finds the project settings, creating defaults when a create action is invoked.</summary>
+        internal static FirebaseRemoteConfigSettings LoadOrCreate() {
+            var existing = SettingsAssetUtils.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
+            if (existing) return existing;
+            const string Folder = "Assets/RiseOn/RemoteConfig/Resources";
+            System.IO.Directory.CreateDirectory(Folder);
+            AssetDatabase.Refresh();
+            var asset = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
+            AssetDatabase.CreateAsset(asset, Folder + "/" + FirebaseRemoteConfigSettings.ResourceName + ".asset");
+            AssetDatabase.SaveAssetIfDirty(asset);
+            return asset;
+        }
 
         /// <summary>The project's settings asset wherever the project keeps it; null when it has none.</summary>
         internal static FirebaseRemoteConfigSettings Find() => SettingsAssetUtils.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);

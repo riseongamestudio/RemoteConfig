@@ -3,6 +3,8 @@
 #define HAS_FIREBASE_SDK
 #endif
 using System;
+using System.Threading;
+using RiseOn.Bootstrapper;
 using RiseOn.Firebase;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,38 +15,54 @@ using Firebase.RemoteConfig;
 #endif
 
 namespace RiseOn.RemoteConfig {
-    /// <summary>
-    /// The launch load, run once on its own after <see cref="FirebaseInit"/>: sets the in-app defaults and the fetch settings of <see cref="FirebaseRemoteConfigSettings"/>, activates (after a fetch, or what the last launch fetched, as <see cref="FirebaseRemoteConfigSettings.Loading"/> says), and gives every <see cref="RemoteValue{T}"/> its value of launch; live parameters then follow what is published.<br/>
-    /// Code that needs the values of launch awaits <see cref="WaitUntilCompleteAsync"/>.<br/>
-    /// When loading fails, it waits for the one caller of <see cref="PopResultAsync"/> to retry, or to continue with the values the device has fetched and the in-app defaults for the rest.<br/>
-    /// Where Firebase does not run (see <see cref="FirebaseInit.IsSupported"/>) it logs one error and completes at once with <see cref="RemoteConfigInitUnsupported"/>, every value keeping its in-app default.
-    /// </summary>
+    /// <summary>Consumer state for the pack startup owned by its Bootstrapper step.</summary>
     public static class RemoteConfigInit {
         private static UniTaskCompletionSource completion = new();
+        internal static readonly RemoteConfigInitBootStep boot = new();
+        public static BootStep Boot => boot;
+        public static bool IsSimulated { get; private set; }
+        internal static bool IsUnsupported { get; private set; }
+        public static bool IsReady { get; private set; }
+        private static bool started;
         private static Attempt                 current    = new();
 #if HAS_FIREBASE_SDK
         private static bool                    configured;
         private static FirebaseRemoteConfig    listening;
 #endif
 
-        /// <summary>Completes on Unity's thread once every value has its value of launch, at once if it has; never fails.</summary>
+        /// <summary>Waits for the current Boot attempt; throws before Boot or when that attempt fails.</summary>
         public static UniTask WaitUntilCompleteAsync() {
-            return completion.Task;
+            if (!started) throw new InvalidOperationException("Run RemoteConfigInit.Boot first.");
+            return ReadCompletionAsync(current, completion);
+
+            static async UniTask ReadCompletionAsync(Attempt attempt, UniTaskCompletionSource completed) {
+                var result = await attempt.Result.Task;
+                if (result is RemoteConfigInitFailed failed && !IsReady) throw failed.Error;
+                await completed.Task;
+            }
         }
 
-        /// <summary>
-        /// The result of the current run, for the one caller that handles a failure; a second call for the same run throws, so a failure never reaches two handlers.
-        /// </summary>
-        public static UniTask<RemoteConfigInitResult> PopResultAsync() {
-            if (current.Popped) throw new InvalidOperationException($"{nameof(RemoteConfigInit)}: the result of this run was already popped");
-
-            current.Popped = true;
-            return current.Result.Task;
+        internal static async UniTask<RemoteConfigInitResult> StartAsync(CancellationToken token) {
+            token.ThrowIfCancellationRequested();
+            started = true;
+            IsReady = false;
+            IsSimulated = false;
+            current = new Attempt { Token = token };
+            completion = new();
+            var attempt = current;
+            try {
+                Run();
+                return await attempt.Result.Task.AttachExternalCancellation(token);
+            } catch (Exception error) { attempt.Result.TrySetException(error); throw; }
         }
 
         // Static state outlives a play session when the Editor skips the domain reload.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() {
+        internal static void ResetStatics() {
+            started = false;
+            IsUnsupported = false;
+            IsReady = false;
+            IsSimulated = false;
             completion = new UniTaskCompletionSource();
             current    = new Attempt();
 #if HAS_FIREBASE_SDK
@@ -55,12 +73,26 @@ namespace RiseOn.RemoteConfig {
             RemoteValues.Forget();
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Run() {
             if (!FirebaseInit.IsSupported) {
                 Debug.LogError($"{nameof(RemoteConfigInit)}: Remote Config does not run on {Application.platform}; every value keeps its in-app default");
+                IsUnsupported = true;
                 current.Result.TrySetResult(new RemoteConfigInitUnsupported());
                 completion.TrySetResult();
+                return;
+            }
+
+            if (Application.isEditor && FirebaseRemoteConfigSettings.Current.editorStartup is not EditorStartup.Native) {
+                if (FirebaseRemoteConfigSettings.Current.editorStartup is EditorStartup.Failure) {
+                    current.Result.TrySetResult(new RemoteConfigInitFailed(new InvalidOperationException("Editor simulation failure"), false, null, () => ContinueSimulationAsync()));
+                    return;
+                }
+                RemoteValues.Apply(RemoteValues.All, _ => null);
+                IsReady = true;
+                IsSimulated = true;
+                completion.TrySetResult();
+
+                current.Result.TrySetResult(new RemoteConfigInitSucceeded());
                 return;
             }
 
@@ -70,10 +102,14 @@ namespace RiseOn.RemoteConfig {
 
 #if ((HAS_FIREBASE_SDK))
             static async UniTaskVoid RunAsync(Attempt attempt) {
-                await FirebaseInit.WaitUntilCompleteAsync();
-                attempt.Result.TrySetResult(await AttemptAsync());
+                if (!FirebaseInit.IsReady || FirebaseInit.IsSimulated) {
+                    attempt.Result.TrySetResult(new RemoteConfigInitFailed(new InvalidOperationException("Native Remote Config requires FirebaseInit.Boot with Native Editor startup."), false, null, null));
+                    return;
+                }
+                try { attempt.Result.TrySetResult(await AttemptAsync(attempt)); }
+                catch (Exception error) { attempt.Result.TrySetException(error); }
 
-                static async UniTask<RemoteConfigInitResult> AttemptAsync() {
+                static async UniTask<RemoteConfigInitResult> AttemptAsync(Attempt attempt) {
                     FirebaseRemoteConfigSettings settings;
                     FirebaseRemoteConfig         config   = null;
                     var                          fetching = false;
@@ -103,17 +139,20 @@ namespace RiseOn.RemoteConfig {
                                 throw new ArgumentOutOfRangeException(nameof(settings.Loading), settings.Loading, null);
                         }
                         await UniTask.SwitchToMainThread();
-                        var result = Complete(config);
+                        EnsureCurrent(attempt);
+                        var result = Complete(config, attempt);
                         if (result is RemoteConfigInitSucceeded && settings.Loading is RemoteConfigLoading.NextLaunch) FetchForNextLaunchAsync(config, FetchInterval(settings)).Forget();
                         return result;
-                    } catch (Exception e) {
+                    } catch (OperationCanceledException) { throw; }
+                    catch (Exception e) {
                         await UniTask.SwitchToMainThread();
+                        EnsureCurrent(attempt);
                         // The fetch faults with an empty FirebaseException; the reason is in the config info, which holds an earlier
                         // fetch's for any other failure.
                         var reason = fetching ? config.Info.LastFetchFailureReason : FetchFailureReason.Error;
                         var cause  = $"{reason}{(string.IsNullOrEmpty(e.Message) ? "" : ": " + e.Message)}";
                         Debug.LogError($"{nameof(RemoteConfigInit)}: loading failed ({cause}); waiting for a retry or continue");
-                        return new RemoteConfigInitFailed(e, reason is FetchFailureReason.Throttled, RetryAsync, () => ContinueAsync(config));
+                        return new RemoteConfigInitFailed(e, reason is FetchFailureReason.Throttled, RetryAsync, () => ContinueAsync(config, attempt));
                     }
 
                     // Nothing waits on it: a failure only means the next launch keeps today's values and fetches again.
@@ -128,31 +167,29 @@ namespace RiseOn.RemoteConfig {
                         }
                     }
 
-                    // The retrying caller owns the new run, so nobody can pop it.
+                    // Bootstrapper owns retries; the internal value transaction reuses the same attempt entry point.
                     static UniTask<RemoteConfigInitResult> RetryAsync() {
-                        current = new Attempt { Popped = true };
-                        RunAsync(current).Forget();
-                        return current.Result.Task;
+                        return StartAsync(current.Token);
                     }
 
-                    static async UniTask ContinueAsync(FirebaseRemoteConfig config) {
+                    static async UniTask ContinueAsync(FirebaseRemoteConfig config, Attempt attempt) {
+                        EnsureCurrent(attempt);
                         // Without an instance every value already holds its in-app default.
                         if (config == null) {
                             await UniTask.SwitchToMainThread();
+                            EnsureCurrent(attempt);
                             RemoteValues.Apply(RemoteValues.All, _ => null);
+                            IsReady = true;
                             completion.TrySetResult();
                             return;
                         }
 
                         // A fetch from an earlier launch may wait unactivated.
-                        try {
-                            await config.ActivateAsync();
-                        } catch (Exception e) {
-                            Debug.LogWarning($"{nameof(RemoteConfigInit)}: activating stored values failed ({e.Message})");
-                        }
+                        await config.ActivateAsync();
 
                         await UniTask.SwitchToMainThread();
-                        var result = Complete(config, useDefaults: true);
+                        EnsureCurrent(attempt);
+                        var result = Complete(config, attempt, useDefaults: true);
                         if (result is RemoteConfigInitFailed failed) throw failed.Error;
                     }
 
@@ -164,8 +201,9 @@ namespace RiseOn.RemoteConfig {
                         return TimeSpan.FromMinutes(Debug.isDebugBuild ? settings.DevelopmentMinimumFetchIntervalMinutes : settings.MinimumFetchIntervalMinutes);
                     }
 
-                    static RemoteConfigInitResult Complete(FirebaseRemoteConfig config, bool useDefaults = false) {
-                        var result = ApplyLaunch(RemoteValues.All, key => Read(config, key), RetryAsync, () => ContinueAsync(config), useDefaults);
+                    static RemoteConfigInitResult Complete(FirebaseRemoteConfig config, Attempt attempt, bool useDefaults = false) {
+                        EnsureCurrent(attempt);
+                        var result = ApplyLaunch(RemoteValues.All, key => Read(config, key), RetryAsync, () => ContinueAsync(config, attempt), useDefaults);
                         if (result is RemoteConfigInitFailed) return result;
 
                         Debug.Log($"{nameof(RemoteConfigInit)}: ready ({config.Info.LastFetchStatus}, fetched {config.Info.FetchTime:u})");
@@ -204,6 +242,7 @@ namespace RiseOn.RemoteConfig {
                 try {
                     await config.ActivateAsync();
                     await UniTask.SwitchToMainThread();
+                    if (!IsReady || !ReferenceEquals(listening, config)) return;
                     RemoteValues.Apply(live, key => Read(config, key));
                 } catch (Exception e) {
                     Debug.LogError($"{nameof(RemoteConfigInit)}: applying a live update failed ({e.Message})");
@@ -224,6 +263,7 @@ namespace RiseOn.RemoteConfig {
             Func<UniTask<RemoteConfigInitResult>> retry, Func<UniTask> proceed, bool useDefaults = false) {
             try {
                 RemoteValues.Apply(values, read, useDefaults);
+                IsReady = true;
                 completion.TrySetResult();
                 return new RemoteConfigInitSucceeded();
             } catch (Exception e) {
@@ -232,9 +272,23 @@ namespace RiseOn.RemoteConfig {
             }
         }
 
+        private static UniTask ContinueSimulationAsync() {
+            RemoteValues.Apply(RemoteValues.All, _ => null);
+            IsReady = true;
+            IsSimulated = true;
+            current.Result.TrySetResult(new RemoteConfigInitSucceeded());
+            completion.TrySetResult();
+            return UniTask.CompletedTask;
+        }
+
+        private static void EnsureCurrent(Attempt attempt) {
+            attempt.Token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(current, attempt)) throw new OperationCanceledException("Startup attempt superseded");
+        }
+
         private sealed class Attempt {
+            public CancellationToken Token;
             public readonly UniTaskCompletionSource<RemoteConfigInitResult> Result = new();
-            public          bool                                        Popped;
         }
     }
 }

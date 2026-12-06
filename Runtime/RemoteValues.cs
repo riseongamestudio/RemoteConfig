@@ -30,6 +30,7 @@ namespace RiseOn.RemoteConfig {
 
         /// <summary>The parameter with this enum number; throws when there is none or it is not a <typeparamref name="T"/>.</summary>
         internal static RemoteValue<T> Get<T>(int id) {
+            if (!RemoteConfigInit.IsReady && !RemoteConfigInit.IsUnsupported) throw new InvalidOperationException("Run RemoteConfigInit.Boot and await its outcome before reading keys.");
             if (!ById.TryGetValue(id, out var value)) throw new KeyNotFoundException($"{nameof(RemoteValues)}: no parameter has the number {id}");
 
             return Cast(value);
