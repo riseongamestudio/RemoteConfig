@@ -6,7 +6,7 @@ Mọi thay đổi đáng kể của `com.riseon.remoteconfig` được ghi ở �
 
 ## [Unreleased]
 
-### Version đề xuất: 2.0.0 (major)
+## [2.0.0] - 2026-12-06
 
 - Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Remote Config; báo cáo vẫn giữ lỗi SDK. Dev chỉnh Editor simulation trong mục Fetch; người bảo trì kiểm cùng Firebase Core 5.0.0.
 - Dev tích hợp dùng `RemoteConfigInit.Boot` qua Bootstrapper; step mặc định bật, chặn gameplay và báo outcome theo contract BootResult.
