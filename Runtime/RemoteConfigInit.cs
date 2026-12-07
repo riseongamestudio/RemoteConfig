@@ -53,7 +53,7 @@ namespace RiseOn.RemoteConfig {
             try {
                 Run();
                 return await attempt.Result.Task.AttachExternalCancellation(token);
-            } catch (Exception error) { attempt.Result.TrySetException(error); throw; }
+            } catch (Exception error) { attempt.Fail(error); throw; }
         }
 
         // Static state outlives a play session when the Editor skips the domain reload.
@@ -107,7 +107,7 @@ namespace RiseOn.RemoteConfig {
                     return;
                 }
                 try { attempt.Result.TrySetResult(await AttemptAsync(attempt)); }
-                catch (Exception error) { attempt.Result.TrySetException(error); }
+                catch (Exception error) { attempt.Fail(error); }
 
                 static async UniTask<RemoteConfigInitResult> AttemptAsync(Attempt attempt) {
                     FirebaseRemoteConfigSettings settings;
@@ -286,9 +286,15 @@ namespace RiseOn.RemoteConfig {
             if (!ReferenceEquals(current, attempt)) throw new OperationCanceledException("Startup attempt superseded");
         }
 
-        private sealed class Attempt {
+        internal sealed class Attempt {
             public CancellationToken Token;
             public readonly UniTaskCompletionSource<RemoteConfigInitResult> Result = new();
+
+            // A Retry drops a failed attempt; reading its error now keeps the finalizer from logging it as unobserved. Awaiters still receive it.
+            public void Fail(Exception error) {
+                Result.TrySetException(error);
+                try { Result.Task.GetAwaiter().GetResult(); } catch (Exception) { }
+            }
         }
     }
 }

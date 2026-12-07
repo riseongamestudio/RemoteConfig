@@ -202,11 +202,13 @@ namespace RiseOn.RemoteConfig.Tests {
             var settings = RemoteConfigSettingsProvider.Find();
             var created = !settings;
             const string TemporaryPath = "Assets/Resources/RiseOnRemoteConfigSettings.asset";
+            var madeFolder = created && !AssetDatabase.IsValidFolder("Assets/Resources");
             if (created) {
-                Directory.CreateDirectory("Assets/Resources");
+                if (madeFolder) AssetDatabase.CreateFolder("Assets", "Resources");
                 settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
                 AssetDatabase.CreateAsset(settings, TemporaryPath);
             }
+            using var guard = new GeneratedFileGuard(RemoteKeysFile.FilePath);
             var path = AssetDatabase.GetAssetPath(settings);
             var assetBytes = File.ReadAllBytes(path);
             var json = JsonUtility.ToJson(settings);
@@ -237,7 +239,7 @@ namespace RiseOn.RemoteConfig.Tests {
                 else if (File.Exists(RemoteKeysFile.FilePath)) File.Delete(RemoteKeysFile.FilePath);
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
                 AssetDatabase.Refresh();
-                if (created) AssetDatabase.DeleteAsset(path);
+                if (created) AssetDatabase.DeleteAsset(madeFolder ? "Assets/Resources" : path);
             }
         }
 

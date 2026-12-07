@@ -1,8 +1,11 @@
 ﻿using System;
+using System.Collections;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrapper;
+using UnityEngine.TestTools;
 
 namespace RiseOn.RemoteConfig.Tests {
     internal sealed class BootTests {
@@ -85,5 +88,22 @@ namespace RiseOn.RemoteConfig.Tests {
             Assert.That(result.Source, Does.Contain("defaults"));
             Assert.That(RemoteConfigInit.IsReady, Is.True);
         }
+
+        [UnityTest] public IEnumerator FailedAttemptDroppedByRetryLeavesNoUnobservedException() {
+            DropFailedAttempt();
+            for (var i = 0; i < 2; i++) {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                yield return null;
+            }
+            LogAssert.NoUnexpectedReceived();
+        }
+        [Test] public void FailedAttemptStillFaultsItsAwaiters() {
+            var attempt = new RemoteConfigInit.Attempt();
+            attempt.Fail(new InvalidOperationException("startup failed"));
+            Assert.Throws<InvalidOperationException>(() => attempt.Result.Task.GetAwaiter().GetResult());
+            Assert.Throws<InvalidOperationException>(() => attempt.Result.Task.GetAwaiter().GetResult());
+        }
+        [MethodImpl(MethodImplOptions.NoInlining)] private static void DropFailedAttempt() { new RemoteConfigInit.Attempt().Fail(new InvalidOperationException("startup failed")); }
     }
 }

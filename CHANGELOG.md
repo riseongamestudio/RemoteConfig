@@ -6,6 +6,13 @@ Mọi thay đổi đáng kể của `com.riseon.remoteconfig` được ghi ở �
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-07
+
+### Thay đổi
+
+- Developer cài Bootstrapper 3.0.1 và Utils 5.1.3 theo bảng README; Utils 5.1.3 chạy phân tích CodeRename của nút Apply key names trong thời hạn.
+- Developer có Boot Failed kèm Retry thấy lỗi khởi động đúng một lần; người gọi `WaitUntilCompleteAsync` vẫn nhận exception.
+
 ## [2.0.0] - 2026-12-06
 
 - Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Remote Config; báo cáo vẫn giữ lỗi SDK. Dev chỉnh Editor simulation trong mục Fetch; người bảo trì kiểm cùng Firebase Core 5.0.0.
