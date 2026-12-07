@@ -1,6 +1,6 @@
 # Đóng góp
 
-Tác giả và reviewer đọc [luật RiseOn](https://github.com/riseongamestudio/upm/blob/a7d0a0a8dcaee38136a068e6699a4168cc6dea4c/CONTRIBUTING.md), kiểm sandbox và ghi thay đổi trong CHANGELOG trước khi phát hành.
+Tác giả và reviewer đọc [luật RiseOn](https://github.com/riseongamestudio/upm/blob/03ec0b0559f2f6798a8b960cd391ce519b5f9226/CONTRIBUTING.md), kiểm sandbox và ghi thay đổi trong CHANGELOG trước khi phát hành.
 
 
 Người bảo trì đọc [quy trình generator](Generator~/README.md), giữ DLL khớp nguồn, và chạy các test dưới `Tests/` trong sandbox có Odin với package này trong `testables` của manifest. Reviewer kiểm Editor, Android, iOS bằng `sandbox check`, rồi kiểm profile không Odin chỉ báo lỗi Requirements.

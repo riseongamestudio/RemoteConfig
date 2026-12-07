@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using RiseOn.Utils.TestSupport;
 using RiseOn.RemoteConfig.Editor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -208,9 +209,9 @@ namespace RiseOn.RemoteConfig.Tests {
                 settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
                 AssetDatabase.CreateAsset(settings, TemporaryPath);
             }
-            using var guard = new GeneratedFileGuard(RemoteKeysFile.FilePath);
+            using var guard = new FileGuard(RemoteKeysFile.FilePath);
             var path = AssetDatabase.GetAssetPath(settings);
-            var assetBytes = File.ReadAllBytes(path);
+            using var settingsGuard = new FileGuard(path);
             var json = JsonUtility.ToJson(settings);
             var keys = File.Exists(RemoteKeysFile.FilePath) ? File.ReadAllBytes(RemoteKeysFile.FilePath) : null;
             try {
@@ -234,9 +235,7 @@ namespace RiseOn.RemoteConfig.Tests {
                 Assert.That(RemoteKeysFile.IsCurrent(settings), Is.True);
             } finally {
                 JsonUtility.FromJsonOverwrite(json, settings);
-                File.WriteAllBytes(path, assetBytes);
-                if (keys != null) File.WriteAllBytes(RemoteKeysFile.FilePath, keys);
-                else if (File.Exists(RemoteKeysFile.FilePath)) File.Delete(RemoteKeysFile.FilePath);
+                settingsGuard.Dispose();
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
                 AssetDatabase.Refresh();
                 if (created) AssetDatabase.DeleteAsset(madeFolder ? "Assets/Resources" : path);

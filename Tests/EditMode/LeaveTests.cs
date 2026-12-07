@@ -1,7 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
+using RiseOn.Utils.TestSupport;
 using RiseOn.RemoteConfig.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -12,7 +12,7 @@ namespace RiseOn.RemoteConfig.Tests {
         [TestCase(false)]
         public void LeavingPendingParametersUsesExplicitScopeAndSelectedAction(bool apply) {
             var settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
-            using var guard = new GeneratedFileGuard(RemoteKeysFile.FilePath);
+            using var guard = new FileGuard(RemoteKeysFile.FilePath);
             var confirm = RemoteConfigSettingsProvider.confirmLeave;
             try {
                 settings.Parameters.Add(new RemoteParameter { id = 123, key = "before", type = RemoteValueType.Int, defaultValue = "20", live = true });
@@ -43,7 +43,7 @@ namespace RiseOn.RemoteConfig.Tests {
         [Test]
         public void LeaveInvalidEditsStillOffersDiscard() {
             var settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
-            using var guard = new GeneratedFileGuard(RemoteKeysFile.FilePath);
+            using var guard = new FileGuard(RemoteKeysFile.FilePath);
             var confirm = RemoteConfigSettingsProvider.confirmLeave;
             try {
                 settings.Parameters.Add(new RemoteParameter { id = 123, key = "before", type = RemoteValueType.Int, defaultValue = "20" });
@@ -63,30 +63,4 @@ namespace RiseOn.RemoteConfig.Tests {
         }
     }
 
-    // Makes the file's folders through the AssetDatabase and gives the project back as it was: the file's old bytes or none, and no folder the test made.
-    internal sealed class GeneratedFileGuard : IDisposable {
-        private readonly string path;
-        private readonly byte[] before;
-        private readonly string topmost;
-
-        public GeneratedFileGuard(string path) {
-            this.path = path;
-            before = File.Exists(path) ? File.ReadAllBytes(path) : null;
-            var missing = new Stack<string>();
-            for (var folder = Parent(path); !AssetDatabase.IsValidFolder(folder); folder = Parent(folder)) missing.Push(folder);
-            foreach (var folder in missing) {
-                AssetDatabase.CreateFolder(Parent(folder), System.IO.Path.GetFileName(folder));
-                Assert.That(AssetDatabase.IsValidFolder(folder), Is.True, $"{folder} exists on disk without the AssetDatabase knowing it; an earlier test left it.");
-                topmost ??= folder;
-            }
-        }
-
-        public void Dispose() {
-            if (before != null) File.WriteAllBytes(path, before);
-            else if (!AssetDatabase.DeleteAsset(path)) File.Delete(path);
-            if (topmost != null) AssetDatabase.DeleteAsset(topmost);
-        }
-
-        private static string Parent(string path) => System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
-    }
 }
