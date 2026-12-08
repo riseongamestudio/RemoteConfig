@@ -24,14 +24,7 @@ namespace RiseOn.RemoteConfig {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCache() { current = null; }
 
-        [SerializeField, HideInInspector]
-        internal BootStepSettings boot = CreateBoot();
-        private static BootStepSettings CreateBoot() {
-            var result = new BootStepSettings { FailureTitle = "Game settings unavailable", FailureMessage = "We could not load the game settings. Try again or continue with the stored settings." };
-            result.Stages.Add(new("Load", "Loading game settings"));
-            result.Actions.Add(BootAction.Continue);
-            return result;
-        }
+
 
         [SerializeField, SectionGroup("Fetch"), LabelText("Editor simulation")]
         [Tooltip("Success uses the pack simulation without contacting Firebase. Failure tests Boot recovery. Native uses the installed Firebase SDK and project config.")]

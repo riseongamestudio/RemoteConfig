@@ -10,8 +10,12 @@ namespace RiseOn.RemoteConfig {
 
     internal sealed class RemoteConfigInitBootStep : BootStep {
         private RemoteConfigInitFailed failure;
-        public override BootStepSettings Settings => FirebaseRemoteConfigSettings.Current.boot;
-        public override UnityEngine.Object SettingsOwner => FirebaseRemoteConfigSettings.Current;
+        public override BootStepSettings CreateDefaults() {
+            var result = new BootStepSettings { FailureTitle = "Game settings unavailable", FailureMessage = "We could not load the game settings. Try again or continue with the stored settings." };
+            result.Stages.Add(new("Load", "Loading game settings"));
+            result.Actions.Add(BootAction.Continue);
+            return result;
+        }
         public override string Name => "Remote Config";
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) {
@@ -46,7 +50,7 @@ namespace RiseOn.RemoteConfig {
             catch (Exception error) { return Failure(error); }
         }
         private BootResult Failure(Exception error, bool canContinue = false, bool throttled = false) {
-            return BootResult.Failed(new BootFailure("RiseOn.RemoteConfig", throttled ? "Throttled" : error.GetType().Name, "Load", Settings.FailureTitle, Settings.FailureMessage,
+            return BootResult.Failed(new BootFailure("RiseOn.RemoteConfig", throttled ? "Throttled" : error.GetType().Name, "Load", CreateDefaults().FailureTitle, CreateDefaults().FailureMessage,
                 (canContinue ? new[] { BootAction.Retry, BootAction.Continue } : new[] { BootAction.Retry }), exception: error));
         }
     }

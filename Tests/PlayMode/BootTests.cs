@@ -12,7 +12,7 @@ namespace RiseOn.RemoteConfig.Tests {
         [Test] public void BeforeBootFailsWithoutStarting() { Assert.Throws<InvalidOperationException>(() => RemoteConfigInit.WaitUntilCompleteAsync()); Assert.That(RemoteConfigInit.IsReady, Is.False); }
         [Test] public async Task SuccessComesFromSimulationAndBlocksByDefault() {
             FirebaseRemoteConfigSettings.Current.editorStartup = EditorStartup.Success;
-            Assert.That(RemoteConfigInit.Boot.Settings.Background, Is.False);
+            Assert.That(RemoteConfigInit.Boot.CreateDefaults().Background, Is.False);
             var result = await RemoteConfigInit.Boot.ExecuteAsync(null, default);
             Assert.That(result.Outcome, Is.EqualTo(BootOutcome.Succeeded));
             Assert.That(result.Source, Is.EqualTo("Editor simulation"));

@@ -20,11 +20,11 @@ Dev bấm **Create settings** để tạo asset; mở trang chỉ đọc trạng
 |---|---|---|---|
 | Unity | 6000.3 | Dev cài qua Unity Hub | Dev mở và build project |
 | Odin Inspector | Bản hỗ trợ Unity 6000.3 | Dev cài từ Asset Store | Dev dùng trang settings; thiếu Odin chỉ assembly Requirements báo lỗi |
-| `com.riseon.firebase` | 5.0.1 | Package Manager tự lấy từ registry RiseOn | Dev chạy Firebase trước Remote Config |
+| `com.riseon.firebase` | 6.0.0 | Package Manager tự lấy từ registry RiseOn | Dev chạy Firebase trước Remote Config |
 | `com.riseon.utils` | 6.0.0 | Package Manager tự lấy từ registry RiseOn | Dev dùng controls và refactor trong Editor |
 | `com.google.firebase.remote-config` | 13.17.0 | Package Manager tự lấy từ registry RiseOn | Dev fetch, activate và nghe cập nhật native |
 | `com.cysharp.unitask` | 2.5.11 | Package Manager tự lấy từ OpenUPM | Dev await API runtime của pack |
-| `com.riseon.bootstrapper` | 3.1.0 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
+| `com.riseon.bootstrapper` | 4.0.0 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
 
 ## Cài đặt
 
@@ -38,7 +38,7 @@ Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ đượ
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.remoteconfig": "2.0.2" }
+  "dependencies": { "com.riseon.remoteconfig": "3.0.0" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -133,6 +133,12 @@ Người bảo trì kiểm bản này cùng Utils 6.0.0; project kiểm phát h�
 ## Lịch sử thay đổi
 
 Dev nâng cấp xem [CHANGELOG.md](CHANGELOG.md) và thực hiện các bước trong mục Unreleased.
+
+## Profile khởi động
+
+Dev cấu hình bật/tắt, chặn/nền, predecessor, weight, text, action lỗi và ngưỡng chậm trong **Project Settings > RiseOn > Bootstrapper**, theo từng profile. Pack chỉ khai `CreateDefaults()` và dependency bắt buộc; settings nghiệp vụ vẫn thuộc pack này.
+
+Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene chưa gán dùng Default). Dev muốn kích hoạt chủ động tắt Auto và gọi `BootSdk.Start(BootProfiles.Gameplay)` sau khi Apply profile keys; hàm trả ngay cùng `BootRun` khi gọi lại cùng profile. Dev `await BootSdk.Completed` để chờ bước chặn hoặc gọi `WhenReady()` trên BootStep tương ứng của pack để đọc kết quả bước. Chờ trước kích hoạt hoặc bước bị tắt báo lỗi rõ; profile khác sau kích hoạt bị từ chối. Dev đọc Snapshot/Report để xem cả bước nền.
 
 ## Giấy phép
 

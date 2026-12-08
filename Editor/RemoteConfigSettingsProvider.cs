@@ -126,7 +126,7 @@ namespace RiseOn.RemoteConfig.Editor {
 
             // The short sections first, the parameters list, which grows long, last.
             foreach (var child in root.Children) {
-                if (child != parameters && child.Name != nameof(FirebaseRemoteConfigSettings.boot)) child.Draw();
+                if (child != parameters) child.Draw();
             }
 
             using (var section = Section.Foldout("RiseOn.RemoteConfig.Parameters", "Parameters", "The keys the game reads, with the values it uses until a fetch brings the console's.", buttons: 4, padded: false, onFold: (open, alt) => {
