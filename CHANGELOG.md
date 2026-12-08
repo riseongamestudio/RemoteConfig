@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.remoteconfig` được ghi ở �
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-08
+
 
 ### Thay đổi
 
