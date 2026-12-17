@@ -3,7 +3,7 @@
   "repository": "riseongamestudio/RemoteConfig",
   "packages": [
     {
-      "name": "com.riseon.remoteconfig",
+      "name": "com.riseon.firebase.remoteconfig",
       "path": ".",
       "namespace": "RiseOn.RemoteConfig"
     }

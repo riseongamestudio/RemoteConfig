@@ -5,7 +5,7 @@
 
 # Lịch sử thay đổi
 
-Mọi thay đổi đáng kể của `com.riseon.remoteconfig` được ghi ở đây. Định dạng theo
+Mọi thay đổi đáng kể của `com.riseon.firebase.remoteconfig` được ghi ở đây. Định dạng theo
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
@@ -63,7 +63,7 @@ Mọi thay đổi đáng kể của `com.riseon.remoteconfig` được ghi ở �
 
 ### Nâng cấp từ Firebase Remote Config
 
-- Dev cài `com.riseon.remoteconfig` từ repo RemoteConfig và gỡ dependency `com.riseon.firebase.remoteconfig`; đổi `using RiseOn.Firebase.RemoteConfig` thành `using RiseOn.RemoteConfig`, đổi tham chiếu assembly bằng tên tương ứng (kể cả `.Editor`); tham chiếu bằng GUID giữ nguyên. `RemoteKeys`, `RemoteKey`, `RemoteValue<T>`, `RemoteConfigInit` và tên các kiểu khác giữ nguyên.
+- Dev nâng `com.riseon.firebase.remoteconfig` từ repo RemoteConfig; đổi `using RiseOn.Firebase.RemoteConfig` thành `using RiseOn.RemoteConfig`, đổi tham chiếu assembly bằng tên tương ứng (kể cả `.Editor`); tham chiếu bằng GUID giữ nguyên. `RemoteKeys`, `RemoteKey`, `RemoteValue<T>`, `RemoteConfigInit` và tên các kiểu khác giữ nguyên.
 - Dev mở **Project Settings > RiseOn > Remote Config** hoặc menu **RiseOn > Remote Config**; Firebase giữ cài đặt app, App Check và truy cập console dùng chung.
 - Dev giữ asset settings cùng `.meta`: GUID script và tên resource không đổi. Dev cập nhật chuỗi kiểu có assembly/namespace cũ trong asset, prefab, scene hoặc cấu hình `SerializeReference` sang `RiseOn.RemoteConfig`; pack không cung cấp shim hay MovedFrom.
 - Dev dùng Firebase Core 4.0.1 và Utils 4.1.0 từ registry. Người bảo trì dựng generator bằng SDK 8.0.408, lock NuGet và kiểm DLL khớp nguồn trên CI.
