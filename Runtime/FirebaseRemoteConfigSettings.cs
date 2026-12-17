@@ -1,8 +1,8 @@
-﻿using System.Collections.Generic;
-using RiseOn.Utils;
+using System.Collections.Generic;
+using RiseOn.Core;
 using Sirenix.OdinInspector;
 using UnityEngine;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 
 namespace RiseOn.RemoteConfig {
     internal enum EditorStartup { Success, Failure, Native }

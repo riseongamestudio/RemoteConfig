@@ -1,10 +1,10 @@
-﻿// Google ships the Firebase SDK for these alone: a WebGL player, among others, has none of its assemblies.
+// Google ships the Firebase SDK for these alone: a WebGL player, among others, has none of its assemblies.
 #if UNITY_EDITOR || UNITY_ANDROID || UNITY_IOS || UNITY_STANDALONE
 #define HAS_FIREBASE_SDK
 #endif
 using System;
 using System.Threading;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using RiseOn.Firebase;
 using System.Collections.Generic;
 using System.Linq;
@@ -74,7 +74,7 @@ namespace RiseOn.RemoteConfig {
         }
 
         private static void Run() {
-            if (!FirebaseInit.IsSupported) {
+            if (!FirebaseSdk.IsSupported) {
                 Debug.LogError($"{nameof(RemoteConfigInit)}: Remote Config does not run on {Application.platform}; every value keeps its in-app default");
                 IsUnsupported = true;
                 current.Result.TrySetResult(new RemoteConfigInitUnsupported());
@@ -102,8 +102,8 @@ namespace RiseOn.RemoteConfig {
 
 #if ((HAS_FIREBASE_SDK))
             static async UniTaskVoid RunAsync(Attempt attempt) {
-                if (!FirebaseInit.IsReady || FirebaseInit.IsSimulated) {
-                    attempt.Result.TrySetResult(new RemoteConfigInitFailed(new InvalidOperationException("Native Remote Config requires FirebaseInit.Boot with Native Editor startup."), false, null, null));
+                if (!FirebaseSdk.IsReady || FirebaseSdk.IsSimulated) {
+                    attempt.Result.TrySetResult(new RemoteConfigInitFailed(new InvalidOperationException("Native Remote Config requires FirebaseSdk.Boot with Native Editor startup."), false, null, null));
                     return;
                 }
                 try { attempt.Result.TrySetResult(await AttemptAsync(attempt)); }
@@ -298,3 +298,4 @@ namespace RiseOn.RemoteConfig {
         }
     }
 }
+

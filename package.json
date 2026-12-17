@@ -1,22 +1,23 @@
 {
   "name": "com.riseon.remoteconfig",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "displayName": "RiseOn Remote Config",
   "description": "Typed Remote Config values through RemoteConfigInit.Boot, live updates and explicit key generation",
-  "unity": "6000.3",
-  "documentationUrl": "https://github.com/riseongamestudio/RemoteConfig/blob/v3.0.0/README.md",
+  "unity": "6000.7",
+  "documentationUrl": "https://github.com/riseongamestudio/RemoteConfig/blob/v4.0.0/README.md",
   "author": {
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.firebase": "6.0.0",
-    "com.riseon.utils": "6.0.0",
+    "com.riseon.firebase": "8.0.0",
     "com.google.firebase.remote-config": "13.17.0",
     "com.cysharp.unitask": "2.5.11",
-    "com.riseon.bootstrapper": "4.0.0"
+    "com.riseon.core": "8.0.0",
+    "com.riseon.bootstrap": "6.0.2"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/riseongamestudio/RemoteConfig.git"
-  }
+  },
+  "unityRelease": "0f1"
 }

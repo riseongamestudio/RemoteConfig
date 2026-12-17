@@ -1,6 +1,6 @@
-﻿using System;
+using System;
 using System.Globalization;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
@@ -62,7 +62,7 @@ namespace RiseOn.RemoteConfig.Editor {
             GUI.Label(keyRect, new GUIContent("", $"The key in the Firebase console: a letter or underscore, then letters, digits or underscores; RemoteKey.{csharp.CreateEscapedIdentifier(text)} in code"));
 
             // A default the new type cannot read goes back to that type's zero.
-            ChoiceFieldUtils.Enum(valueRect, (RemoteValueType) type.ValueEntry.WeakSmartValue, picked => Property.Tree.DelayActionUntilRepaint(() => {
+            ChoiceFieldUtility.Enum(valueRect, (RemoteValueType) type.ValueEntry.WeakSmartValue, picked => Property.Tree.DelayActionUntilRepaint(() => {
                 var newType = (RemoteValueType) picked;
                 type.ValueEntry.WeakSmartValue = newType;
                 if (RemoteParameterRules.CheckValue(newType, value.ValueEntry.WeakSmartValue as string ?? "") != null) value.ValueEntry.WeakSmartValue = RemoteParameterRules.ZeroValue(newType);

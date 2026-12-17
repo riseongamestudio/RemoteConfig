@@ -1,7 +1,7 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using UnityEngine;
 using RiseOn.Firebase;
 
@@ -19,7 +19,7 @@ namespace RiseOn.RemoteConfig {
         public override string Name => "Remote Config";
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) {
-            declaration.Requires(FirebaseInit.Boot);
+            declaration.Requires(FirebaseSdk.Boot);
             declaration.Stages<RemoteConfigBootStage>();
         }
         public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
@@ -55,3 +55,4 @@ namespace RiseOn.RemoteConfig {
         }
     }
 }
+

@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using UnityEngine.TestTools;
 
 namespace RiseOn.RemoteConfig.Tests {
@@ -17,15 +17,15 @@ namespace RiseOn.RemoteConfig.Tests {
         public async System.Threading.Tasks.Task FailureKeepsDefaultPlayerTextAndSdkDiagnostics(bool caughtException) {
             var step = RemoteConfigInit.Boot;
             var boot = step.CreateDefaults();
-            RiseOn.Bootstrapper.BootContext context = null;
+            RiseOn.Bootstrap.BootContext context = null;
             if (caughtException) {
                 // A context without a session makes Begin throw before the SDK runs.
-                context = (RiseOn.Bootstrapper.BootContext)Activator.CreateInstance(typeof(RiseOn.Bootstrapper.BootContext), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new object[] { null, null }, null);
+                context = (RiseOn.Bootstrap.BootContext)Activator.CreateInstance(typeof(RiseOn.Bootstrap.BootContext), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new object[] { null, null }, null);
             } else {
                 FirebaseRemoteConfigSettings.Current.editorStartup = EditorStartup.Failure;
             }
             var result = await step.ExecuteAsync(context, default);
-            Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Failed));
+            Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Failed));
             Assert.That(result.Failure.Title, Is.EqualTo(boot.FailureTitle));
             Assert.That(result.Failure.Message, Is.EqualTo(boot.FailureMessage));
             Assert.That(result.Failure.Domain, Is.EqualTo("RiseOn.RemoteConfig"));
@@ -33,7 +33,7 @@ namespace RiseOn.RemoteConfig.Tests {
             Assert.That(result.Failure.Code, Is.EqualTo(caughtException ? nameof(NullReferenceException) : "InvalidOperationException"));
             Assert.That(result.Failure.Exception, Is.Not.Null);
             Assert.That(result.Failure.Exception.Message, Is.Not.EqualTo(boot.FailureMessage));
-            Assert.That(result.Failure.Actions, Is.EqualTo(!caughtException ? new[] { RiseOn.Bootstrapper.BootAction.Retry, RiseOn.Bootstrapper.BootAction.Continue } : new[] { RiseOn.Bootstrapper.BootAction.Retry }));
+            Assert.That(result.Failure.Actions, Is.EqualTo(!caughtException ? new[] { RiseOn.Bootstrap.BootAction.Retry, RiseOn.Bootstrap.BootAction.Continue } : new[] { RiseOn.Bootstrap.BootAction.Retry }));
 
 
         }
