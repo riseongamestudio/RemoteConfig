@@ -11,6 +11,10 @@ Mọi thay đổi đáng kể của `com.riseon.firebase.remoteconfig` được 
 
 ## [Unreleased]
 
+## [4.0.5] - 2026-12-19
+
+- Correct Unity 6.7 metadata, Odin 4.1 guards and source formatting.
+
 ## [4.0.4] - 2026-12-19
 
 - Update the Unity 6.7 dependency closure to Firebase 8.0.9, Core 8.0.19 and Bootstrap 6.0.11.

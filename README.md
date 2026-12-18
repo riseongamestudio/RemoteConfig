@@ -20,10 +20,10 @@ Dev bấm **Create settings** để tạo asset; mở trang chỉ đọc trạng
 |---|---|---|---|
 | Unity | 6000.7.0f1 | Dev cài qua Unity Hub | Dev mở và build project |
 | Odin Inspector | Bản hỗ trợ Unity 6000.7 | Dev cài từ Asset Store | Dev dùng trang settings; thiếu Odin chỉ assembly Requirements báo lỗi |
-| `com.riseon.firebase` | 8.0.0 | Package Manager tự lấy từ registry RiseOn | Dev chạy Firebase trước Remote Config |
+| `com.riseon.firebase` | 8.0.9 | Package Manager tự lấy từ registry RiseOn | Dev chạy Firebase trước Remote Config |
 | `com.google.firebase.remote-config` | 13.17.0 | Package Manager tự lấy từ registry RiseOn | Dev fetch, activate và nghe cập nhật native |
 | `com.cysharp.unitask` | 2.5.11 | Package Manager tự lấy từ OpenUPM | Dev await API runtime của pack |
-| `com.riseon.bootstrap` | 6.0.2 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
+| `com.riseon.bootstrap` | 6.0.11 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
 
 ## Cài đặt
 
@@ -37,7 +37,7 @@ Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ đượ
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.firebase.remoteconfig": "4.0.3" }
+  "dependencies": { "com.riseon.firebase.remoteconfig": "4.0.5" }
 }
 ```
 <!-- /riseon:self-install -->
