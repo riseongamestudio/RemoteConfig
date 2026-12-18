@@ -11,6 +11,11 @@ Mọi thay đổi đáng kể của `com.riseon.firebase.remoteconfig` được 
 
 ## [Unreleased]
 
+## [4.0.4] - 2026-12-19
+
+- Update the Unity 6.7 dependency closure to Firebase 8.0.9, Core 8.0.19 and Bootstrap 6.0.11.
+- Keep the Odin Inspector requirement at `ODIN_INSPECTOR_4_1`.
+
 ## [3.0.0] - 2026-12-08
 
 
