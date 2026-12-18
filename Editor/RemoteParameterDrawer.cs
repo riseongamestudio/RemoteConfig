@@ -74,11 +74,14 @@ namespace RiseOn.RemoteConfig.Editor {
                 GUILayout.Space(Arrow);
                 GUILayout.BeginVertical();
                 GUIHelper.PushLabelWidth(EditorGUIUtility.labelWidth - Arrow);
-                Default(value, (RemoteValueType) type.ValueEntry.WeakSmartValue);
-                Live(Property.Children[nameof(RemoteParameter.live)]);
-                Text(Property.Children[nameof(RemoteParameter.description)], descriptionLabel);
-                Text(Property.Children[nameof(RemoteParameter.group)], groupLabel);
-                GUIHelper.PopLabelWidth();
+                try {
+                    Default(value, (RemoteValueType) type.ValueEntry.WeakSmartValue);
+                    Live(Property.Children[nameof(RemoteParameter.live)]);
+                    Text(Property.Children[nameof(RemoteParameter.description)], descriptionLabel);
+                    Text(Property.Children[nameof(RemoteParameter.group)], groupLabel);
+                } finally {
+                    GUIHelper.PopLabelWidth();
+                }
                 GUILayout.EndVertical();
                 GUILayout.EndHorizontal();
             }
