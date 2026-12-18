@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using RiseOn.Firebase.Editor;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -62,12 +62,12 @@ namespace RiseOn.RemoteConfig.Editor {
             var projectId = FirebaseProjectFiles.ProjectId;
             var account   = FirebaseAccess.Describe(out var problem);
             EditorGUILayout.LabelField(direction is RemoteSyncDirection.Pull ? "Pull from" : "Push to", $"{projectId}{(version != null ? $", version {version}" : "")}");
-            if (FirebaseAccess.IsChecking) SpinnerUtils.LabelField(new GUIContent("As"), account ?? problem);
+            if (FirebaseAccess.IsChecking) SpinnerCore.LabelField(new GUIContent("As"), account ?? problem);
             else EditorGUILayout.LabelField("As", account ?? problem);
 
             // Work under way spins; its outcome stays as a message.
-            if (busy && status != null) SpinnerUtils.LabelField(GUIContent.none, status);
-            else if (status != null) HelpBoxUtils.Draw(status, statusType);
+            if (busy && status != null) SpinnerCore.LabelField(GUIContent.none, status);
+            else if (status != null) HelpBoxCore.Draw(status, statusType);
 
             using (new EditorGUI.DisabledScope(busy)) {
                 using (new EditorGUILayout.HorizontalScope()) {
@@ -124,7 +124,7 @@ namespace RiseOn.RemoteConfig.Editor {
                 }
 
                 EditorGUILayout.EndScrollView();
-                if (!context.rows.Any(row => context.showSame || row.Change is not RemoteChange.Same)) HelpBoxUtils.Draw("The project and the console have the same parameters.", MessageType.Info);
+                if (!context.rows.Any(row => context.showSame || row.Change is not RemoteChange.Same)) HelpBoxCore.Draw("The project and the console have the same parameters.", MessageType.Info);
 
                 static string ConsoleText(ConsoleParameter console) {
                     if (console == null) return "";

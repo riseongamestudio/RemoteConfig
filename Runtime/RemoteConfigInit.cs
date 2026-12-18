@@ -4,7 +4,7 @@
 #endif
 using System;
 using System.Threading;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using RiseOn.Firebase;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,7 +15,7 @@ using Firebase.RemoteConfig;
 #endif
 
 namespace RiseOn.RemoteConfig {
-    /// <summary>Consumer state for the pack startup owned by its Bootstrapper step.</summary>
+    /// <summary>Consumer state for the pack startup owned by its Bootstrap step.</summary>
     public static class RemoteConfigInit {
         private static UniTaskCompletionSource completion = new();
         internal static readonly RemoteConfigInitBootStep boot = new();
@@ -167,7 +167,7 @@ namespace RiseOn.RemoteConfig {
                         }
                     }
 
-                    // Bootstrapper owns retries; the internal value transaction reuses the same attempt entry point.
+                    // Bootstrap owns retries; the internal value transaction reuses the same attempt entry point.
                     static UniTask<RemoteConfigInitResult> RetryAsync() {
                         return StartAsync(current.Token);
                     }

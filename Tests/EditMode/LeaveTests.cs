@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 using NUnit.Framework;
-using RiseOn.Utils.TestSupport;
+using RiseOn.Core.TestSupport;
 using RiseOn.RemoteConfig.Editor;
 using UnityEditor;
 using UnityEngine;

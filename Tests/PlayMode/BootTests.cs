@@ -2,7 +2,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 
 namespace RiseOn.RemoteConfig.Tests {
     internal sealed class BootTests {

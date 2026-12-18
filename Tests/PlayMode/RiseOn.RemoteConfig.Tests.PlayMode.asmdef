@@ -4,7 +4,7 @@
     "references": [
         "RiseOn.RemoteConfig",
         "UniTask",
-        "RiseOn.Bootstrapper",
+        "RiseOn.Bootstrap",
         "RiseOn.Firebase"
     ],
     "includePlatforms": [],

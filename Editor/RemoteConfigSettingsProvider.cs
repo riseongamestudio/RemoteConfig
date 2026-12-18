@@ -1,6 +1,6 @@
 ﻿using System.Linq;
 using RiseOn.Firebase.Editor;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
@@ -44,9 +44,9 @@ namespace RiseOn.RemoteConfig.Editor {
                 guiHandler = _ => {
                     using var page = SettingsPage.Begin();
                     drawn = true;
-                    var settings = SettingsAssetUtils.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
+                    var settings = SettingsAssetCore.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
                     if (!settings) {
-                        if (HelpBoxUtils.Draw("Create RemoteConfig settings to configure startup.", MessageType.Info, new GUIContent("Create settings"))) LoadOrCreate();
+                        if (HelpBoxCore.Draw("Create RemoteConfig settings to configure startup.", MessageType.Info, new GUIContent("Create settings"))) LoadOrCreate();
                         return;
                     }
                     Draw(settings);
@@ -81,15 +81,15 @@ namespace RiseOn.RemoteConfig.Editor {
 
         /// <summary>The whole page for one settings asset.</summary>
         internal static void Draw(FirebaseRemoteConfigSettings settings) {
-            if (HelpBoxUtils.Draw("Remote Config starts through Bootstrapper and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info, new GUIContent("Configure startup"))) SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrapper");
+            if (HelpBoxCore.Draw("Remote Config starts through Bootstrap and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info, new GUIContent("Configure startup"))) SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap");
 
             // The same problems stop the build.
-            if (OutsideResources() is { } outside && HelpBoxUtils.Draw(outside, MessageType.Error, new GUIContent("Move it"))) {
+            if (OutsideResources() is { } outside && HelpBoxCore.Draw(outside, MessageType.Error, new GUIContent("Move it"))) {
                 MoveSettings();
             }
 
             foreach (var issue in RemoteParameterRules.Issues(settings)) {
-                if (!HelpBoxUtils.Draw(issue.Message, MessageType.Error, new GUIContent("Edit"))) continue;
+                if (!HelpBoxCore.Draw(issue.Message, MessageType.Error, new GUIContent("Edit"))) continue;
                 SessionState.SetBool("RiseOn.RemoteConfig.Parameters", true);
                 SettingsFocus.Request(settings, $"{nameof(FirebaseRemoteConfigSettings.parameters)}.Array.data[{issue.Index}].{issue.Field}");
             }
@@ -100,7 +100,7 @@ namespace RiseOn.RemoteConfig.Editor {
                 RemoteKeysFile.Remember(settings);
             } else if (RemoteKeysFile.IsPending(settings)) {
                 var revert  = RemoteKeysFile.RevertProblem();
-                var picked  = HelpBoxUtils.Draw("Generated keys are out of date; builds stop until you apply them. Apply generated keys recompiles the key definitions. Revert parameter edits restores the parameter snapshot, including defaults and Live. Fetch, Boot and refactored scripts stay saved.", MessageType.Warning,
+                var picked  = HelpBoxCore.Draw("Generated keys are out of date; builds stop until you apply them. Apply generated keys recompiles the key definitions. Revert parameter edits restores the parameter snapshot, including defaults and Live. Fetch, Boot and refactored scripts stay saved.", MessageType.Warning,
                     // Revert then Apply, as Unity's import settings order them.
                     (new GUIContent(RevertLabel, revert ?? "Takes the parameters back to the last time they matched the keys file, defaults and Live included"), revert == null), (new GUIContent(ApplyLabel, "Writes the keys file; Unity recompiles RemoteKeys"), true));
                 if (picked is 1) RemoteKeysFile.Sync(settings);
@@ -115,7 +115,7 @@ namespace RiseOn.RemoteConfig.Editor {
             var account   = FirebaseAccess.Describe(out var accessProblem);
             var blocked   = projectId == null ? NoProjectReason : account == null ? accessProblem : null;
             if (blocked != null && !FirebaseAccess.IsChecking
-             && HelpBoxUtils.Draw($"Pull and Push cannot reach the Firebase project. {blocked}", MessageType.Warning, new GUIContent("Open Firebase"))) {
+             && HelpBoxCore.Draw($"Pull and Push cannot reach the Firebase project. {blocked}", MessageType.Warning, new GUIContent("Open Firebase"))) {
                 FirebaseSettingsProvider.Open();
                 GUIUtility.ExitGUI();
             }
@@ -131,7 +131,7 @@ namespace RiseOn.RemoteConfig.Editor {
 
             using (var section = Section.Foldout("RiseOn.RemoteConfig.Parameters", "Parameters", "The keys the game reads, with the values it uses until a fetch brings the console's.", buttons: 4, padded: false, onFold: (open, alt) => {
                 if (alt) Section.SetExpandedRecursively(parameters, open);
-            })) {
+            }, showArrow: parameters.Children.Count > 0)) {
                 using (new EditorGUI.DisabledScope(projectId == null)) {
                     if (section.Button(3, SdfIconType.BoxArrowUpRight, projectId == null ? $"Console is off.\n{NoProjectReason}" : "Open the project's Remote Config in the Firebase console")) {
                         Application.OpenURL(RemoteConfigConsole.ConsoleUrl(projectId));
@@ -175,7 +175,7 @@ namespace RiseOn.RemoteConfig.Editor {
                 }
                 var renames = RemoteKeysFile.Renames(settings);
                 if (renames.Count is 0) return;
-                if (HelpBoxUtils.Draw("Preview caller renames before Apply. Refactor changes only the reviewed scripts; Apply writes only the keys file.", MessageType.Info, new GUIContent("Preview renames"))) {
+                if (HelpBoxCore.Draw("Preview caller renames before Apply. Refactor changes only the reviewed scripts; Apply writes only the keys file.", MessageType.Info, new GUIContent("Preview renames"))) {
                     try {
                         keyPlan = CodeRename.Preview(typeof(RemoteKey), renames);
                         valuesPlan = CodeRename.Preview(typeof(RemoteKeys), renames);
@@ -191,7 +191,7 @@ namespace RiseOn.RemoteConfig.Editor {
 
                 static void DrawPlan(CodeRename.Plan plan, string type) {
                     if (plan == null || plan.Paths.Count is 0) return;
-                    if (!HelpBoxUtils.Draw($"{type} references:\n{string.Join("\n", plan.Paths)}", MessageType.Warning, new GUIContent("Refactor " + type))) return;
+                    if (!HelpBoxCore.Draw($"{type} references:\n{string.Join("\n", plan.Paths)}", MessageType.Warning, new GUIContent("Refactor " + type))) return;
                     try {
                         CodeRename.Apply(plan);
                     } catch (System.Exception e) {
@@ -218,7 +218,7 @@ namespace RiseOn.RemoteConfig.Editor {
         }
 
         internal static void MoveSettings() {
-            var asset = SettingsAssetUtils.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
+            var asset = SettingsAssetCore.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
             if (!asset) return;
             const string Folder = "Assets/RiseOn/RemoteConfig/Resources";
             System.IO.Directory.CreateDirectory(Folder);
@@ -229,7 +229,7 @@ namespace RiseOn.RemoteConfig.Editor {
 
         /// <summary>Finds the project settings, creating defaults when a create action is invoked.</summary>
         internal static FirebaseRemoteConfigSettings LoadOrCreate() {
-            var existing = SettingsAssetUtils.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
+            var existing = SettingsAssetCore.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
             if (existing) return existing;
             const string Folder = "Assets/RiseOn/RemoteConfig/Resources";
             System.IO.Directory.CreateDirectory(Folder);
@@ -241,11 +241,11 @@ namespace RiseOn.RemoteConfig.Editor {
         }
 
         /// <summary>The project's settings asset wherever the project keeps it; null when it has none.</summary>
-        internal static FirebaseRemoteConfigSettings Find() => SettingsAssetUtils.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
+        internal static FirebaseRemoteConfigSettings Find() => SettingsAssetCore.Find<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
 
         /// <summary>Why the game cannot load the asset, which it reads from Resources: null when it can, or when there is none and the game runs without parameters.</summary>
         internal static string OutsideResources() =>
-            SettingsAssetUtils.OutsideResources<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName) is { } path ? $"{path} is outside a Resources folder, so the game cannot load it and runs without parameters." : null;
+            SettingsAssetCore.OutsideResources<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName) is { } path ? $"{path} is outside a Resources folder, so the game cannot load it and runs without parameters." : null;
 
         private const string NoProjectReason = "No Firebase project yet: add google-services.json or GoogleService-Info.plist.";
 

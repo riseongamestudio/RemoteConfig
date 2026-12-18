@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Utils.TestSupport;
+using RiseOn.Core.TestSupport;
 using RiseOn.RemoteConfig.Editor;
 using UnityEngine;
 using UnityEngine.TestTools;

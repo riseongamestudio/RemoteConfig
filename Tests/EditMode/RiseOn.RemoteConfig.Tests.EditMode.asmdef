@@ -5,9 +5,9 @@
     "RiseOn.RemoteConfig",
     "UniTask",
     "RiseOn.RemoteConfig.Editor",
-    "RiseOn.Bootstrapper",
+    "RiseOn.Bootstrap",
     "RiseOn.Firebase",
-    "RiseOn.Utils.TestSupport"
+    "RiseOn.Core.TestSupport"
   ],
   "includePlatforms": [
     "Editor"
