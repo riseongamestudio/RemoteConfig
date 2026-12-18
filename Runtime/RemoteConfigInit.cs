@@ -1,4 +1,4 @@
-// Google ships the Firebase SDK for these alone: a WebGL player, among others, has none of its assemblies.
+﻿// Google ships the Firebase SDK for these alone: a WebGL player, among others, has none of its assemblies.
 #if UNITY_EDITOR || UNITY_ANDROID || UNITY_IOS || UNITY_STANDALONE
 #define HAS_FIREBASE_SDK
 #endif
@@ -298,4 +298,3 @@ namespace RiseOn.RemoteConfig {
         }
     }
 }
-
