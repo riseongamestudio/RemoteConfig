@@ -5,7 +5,7 @@
     {
       "name": "com.riseon.firebase.remoteconfig",
       "path": ".",
-      "namespace": "RiseOn.RemoteConfig"
+      "namespace": "RiseOn.Firebase.RemoteConfig"
     }
   ]
 }

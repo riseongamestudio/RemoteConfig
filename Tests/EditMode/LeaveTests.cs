@@ -2,11 +2,11 @@
 using System.IO;
 using NUnit.Framework;
 using RiseOn.Core.TestSupport;
-using RiseOn.RemoteConfig.Editor;
+using RiseOn.Firebase.RemoteConfig.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.RemoteConfig.Tests {
+namespace RiseOn.Firebase.RemoteConfig.Tests {
     internal sealed class LeaveTests {
         [TestCase(true)]
         [TestCase(false)]

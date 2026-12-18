@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $version = & $Dotnet --version
 if ($LASTEXITCODE -ne 0 -or $version -ne '8.0.408') { throw "Generator builds require .NET SDK 8.0.408; selected '$version'." }
-& $Dotnet build "$root/Generator~/RiseOn.RemoteConfig.Generator.csproj" -c Release --nologo /p:RestoreLockedMode=true /p:PathMap="$root=/_/RemoteConfig"
+& $Dotnet build "$root/Generator~/RiseOn.Firebase.RemoteConfig.Generator.csproj" -c Release --nologo /p:RestoreLockedMode=true /p:PathMap="$root=/_/RemoteConfig"
 if ($LASTEXITCODE -ne 0) { throw 'Generator build failed.' }
 $built = "$root/Generator~/bin/Release/netstandard2.0/RiseOnRemoteConfigGenerator.dll"
 $output = "$root/Runtime/Generator/RiseOnRemoteConfigGenerator.dll"
