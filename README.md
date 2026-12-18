@@ -37,7 +37,7 @@ Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ đượ
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.firebase.remoteconfig": "4.0.9" }
+  "dependencies": { "com.riseon.firebase.remoteconfig": "4.0.10" }
 }
 ```
 <!-- /riseon:self-install -->
