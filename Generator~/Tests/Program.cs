@@ -20,7 +20,7 @@ internal static class Program {
                 var errors = updated.GetDiagnostics().Concat(diagnostics).Where(d => d.Severity is DiagnosticSeverity.Error).ToArray();
                 if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors.Select(e => e.ToString())));
                 var text = driver.GetRunResult().GeneratedTrees.Single().ToString();
-                if (!text.Contains("namespace RiseOn.RemoteConfig") || !text.Contains("= 42") || !text.Contains("A &amp; B &lt; C") || text.Contains("RiseOn.RemoteConfig")) throw new InvalidOperationException("Generated API identity changed.");
+                if (!text.Contains("namespace RiseOn.RemoteConfig") || !text.Contains("= 42") || !text.Contains("A &amp; B &lt; C")) throw new InvalidOperationException("Generated API identity changed.");
                 ++cases;
             }
             foreach (var line in new[] { "0\tbad\tint\tx", "1\tbad-key\tint\tx", "1\tkey\tdouble\tx", "malformed" }) {
