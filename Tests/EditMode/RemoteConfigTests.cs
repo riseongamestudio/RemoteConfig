@@ -79,11 +79,11 @@ namespace RiseOn.RemoteConfig.Tests {
                 coins.Changed += _ => ++changes;
                 lives.Changed += _ => ++changes;
                 LogAssert.Expect(LogType.Error, new Regex("applying launch values failed.*lives"));
-                var result = RemoteConfigInit.ApplyLaunch(new[] { coins, lives }, key => key is "coins" ? "30" : "abc",
-                    () => UniTask.FromResult<RemoteConfigInitResult>(new RemoteConfigInitSucceeded()), () => UniTask.CompletedTask);
-                Assert.That(result, Is.TypeOf<RemoteConfigInitFailed>());
-                Assert.That(((RemoteConfigInitFailed)result).Error, Is.TypeOf<FormatException>());
-                Assert.That(RemoteConfigInit.IsReady, Is.False);
+                var result = RemoteConfigSdk.ApplyLaunch(new[] { coins, lives }, key => key is "coins" ? "30" : "abc",
+                    () => UniTask.FromResult<RemoteConfigSdkResult>(new RemoteConfigSdkSucceeded()), () => UniTask.CompletedTask);
+                Assert.That(result, Is.TypeOf<RemoteConfigSdkFailed>());
+                Assert.That(((RemoteConfigSdkFailed)result).Error, Is.TypeOf<FormatException>());
+                Assert.That(RemoteConfigSdk.IsReady, Is.False);
                 Assert.That(coins.Value, Is.EqualTo(20));
                 Assert.That(lives.Value, Is.EqualTo(20));
                 Assert.That(changes, Is.Zero);
@@ -98,10 +98,10 @@ namespace RiseOn.RemoteConfig.Tests {
             try {
                 var value = Integer("coins", 1);
                 LogAssert.Expect(LogType.Error, new Regex("applying launch values failed"));
-                var result = (RemoteConfigInitFailed)RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "abc",
-                    () => UniTask.FromResult(RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "30", null, null)), null);
-                Assert.That(result.RetryAsync().GetAwaiter().GetResult(), Is.TypeOf<RemoteConfigInitSucceeded>());
-                Assert.That(RemoteConfigInit.IsReady, Is.True);
+                var result = (RemoteConfigSdkFailed)RemoteConfigSdk.ApplyLaunch(new[] { value }, _ => "abc",
+                    () => UniTask.FromResult(RemoteConfigSdk.ApplyLaunch(new[] { value }, _ => "30", null, null)), null);
+                Assert.That(result.RetryAsync().GetAwaiter().GetResult(), Is.TypeOf<RemoteConfigSdkSucceeded>());
+                Assert.That(RemoteConfigSdk.IsReady, Is.True);
                 Assert.That(value.Value, Is.EqualTo(30));
             } finally {
                 ResetLaunch();
@@ -114,16 +114,16 @@ namespace RiseOn.RemoteConfig.Tests {
             try {
                 var value = Integer("coins", 1);
                 LogAssert.Expect(LogType.Error, new Regex("applying launch values failed"));
-                var result = (RemoteConfigInitFailed)RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "abc", null,
+                var result = (RemoteConfigSdkFailed)RemoteConfigSdk.ApplyLaunch(new[] { value }, _ => "abc", null,
                     () => {
                         LogAssert.Expect(LogType.Warning, new Regex("Continue uses the in-app default for coins"));
-                        var continued = RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "abc", null, null, useDefaults: true);
-                        Assert.That(continued, Is.TypeOf<RemoteConfigInitSucceeded>());
+                        var continued = RemoteConfigSdk.ApplyLaunch(new[] { value }, _ => "abc", null, null, useDefaults: true);
+                        Assert.That(continued, Is.TypeOf<RemoteConfigSdkSucceeded>());
                         return UniTask.CompletedTask;
                     });
-                Assert.That(RemoteConfigInit.IsReady, Is.False);
+                Assert.That(RemoteConfigSdk.IsReady, Is.False);
                 result.ContinueAsync().GetAwaiter().GetResult();
-                Assert.That(RemoteConfigInit.IsReady, Is.True);
+                Assert.That(RemoteConfigSdk.IsReady, Is.True);
                 Assert.That(value.Value, Is.EqualTo(20));
             } finally {
                 ResetLaunch();
@@ -247,7 +247,7 @@ namespace RiseOn.RemoteConfig.Tests {
         }
 
         private static void ResetLaunch() {
-            typeof(RemoteConfigInit).GetMethod("ResetStatics", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            typeof(RemoteConfigSdk).GetMethod("ResetStatics", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
         }
 
         private static RemoteTemplate Template(string coins, bool conditional) {

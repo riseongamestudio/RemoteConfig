@@ -2,20 +2,20 @@
 using Cysharp.Threading.Tasks;
 
 namespace RiseOn.RemoteConfig {
-    internal abstract class RemoteConfigInitResult {
-        private protected RemoteConfigInitResult() { }
+    internal abstract class RemoteConfigSdkResult {
+        private protected RemoteConfigSdkResult() { }
     }
 
-    internal sealed class RemoteConfigInitSucceeded : RemoteConfigInitResult {
-        internal RemoteConfigInitSucceeded() { }
+    internal sealed class RemoteConfigSdkSucceeded : RemoteConfigSdkResult {
+        internal RemoteConfigSdkSucceeded() { }
     }
 
-    internal sealed class RemoteConfigInitUnsupported : RemoteConfigInitResult {
-        internal RemoteConfigInitUnsupported() { }
+    internal sealed class RemoteConfigSdkUnsupported : RemoteConfigSdkResult {
+        internal RemoteConfigSdkUnsupported() { }
     }
 
-    internal sealed class RemoteConfigInitFailed : RemoteConfigInitResult {
-        private readonly Func<UniTask<RemoteConfigInitResult>> retry;
+    internal sealed class RemoteConfigSdkFailed : RemoteConfigSdkResult {
+        private readonly Func<UniTask<RemoteConfigSdkResult>> retry;
         private readonly Func<UniTask>                         proceed;
         private          bool                                  resolved;
 
@@ -24,14 +24,14 @@ namespace RiseOn.RemoteConfig {
 
         internal bool Throttled { get; }
 
-        internal RemoteConfigInitFailed(Exception error, bool throttled, Func<UniTask<RemoteConfigInitResult>> retry, Func<UniTask> proceed) {
+        internal RemoteConfigSdkFailed(Exception error, bool throttled, Func<UniTask<RemoteConfigSdkResult>> retry, Func<UniTask> proceed) {
             Error        = error;
             Throttled    = throttled;
             this.retry   = retry;
             this.proceed = proceed;
         }
 
-        internal UniTask<RemoteConfigInitResult> RetryAsync() {
+        internal UniTask<RemoteConfigSdkResult> RetryAsync() {
             Resolve();
             return retry();
         }
@@ -42,7 +42,7 @@ namespace RiseOn.RemoteConfig {
         }
 
         private void Resolve() {
-            if (resolved) throw new InvalidOperationException($"{nameof(RemoteConfigInitFailed)}: this failure was already retried or continued");
+            if (resolved) throw new InvalidOperationException($"{nameof(RemoteConfigSdkFailed)}: this failure was already retried or continued");
             resolved = true;
         }
     }

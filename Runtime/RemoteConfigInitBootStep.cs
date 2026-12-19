@@ -8,8 +8,8 @@ using RiseOn.Firebase;
 namespace RiseOn.RemoteConfig {
     internal enum RemoteConfigBootStage { Load }
 
-    internal sealed class RemoteConfigInitBootStep : BootStep {
-        private RemoteConfigInitFailed failure;
+    internal sealed class RemoteConfigSdkBootStep : BootStep {
+        private RemoteConfigSdkFailed failure;
         public override BootStepSettings CreateDefaults() {
             var result = new BootStepSettings { FailureTitle = "Game settings unavailable", FailureMessage = "We could not load the game settings. Try again or continue with the stored settings." };
             result.Stages.Add(new("Load", "Loading game settings"));
@@ -27,12 +27,12 @@ namespace RiseOn.RemoteConfig {
                 context?.Begin(RemoteConfigBootStage.Load);
                 context?.Indeterminate();
                 failure = null;
-                var result = await RemoteConfigInit.StartAsync(token);
-                failure = result as RemoteConfigInitFailed;
+                var result = await RemoteConfigSdk.StartAsync(token);
+                failure = result as RemoteConfigSdkFailed;
                 return result switch {
-                    RemoteConfigInitUnsupported => BootResult.NotApplicable("RemoteConfig supports Android and iOS only", postcondition: true),
-                    RemoteConfigInitFailed failed => Failure(failed.Error, failed.CanContinue, failed.Throttled),
-                    RemoteConfigInitSucceeded => BootResult.Succeeded(Application.isEditor && FirebaseRemoteConfigSettings.Current.editorStartup is not EditorStartup.Native ? "Editor simulation" : "Firebase SDK"),
+                    RemoteConfigSdkUnsupported => BootResult.NotApplicable("RemoteConfig supports Android and iOS only", postcondition: true),
+                    RemoteConfigSdkFailed failed => Failure(failed.Error, failed.CanContinue, failed.Throttled),
+                    RemoteConfigSdkSucceeded => BootResult.Succeeded(Application.isEditor && FirebaseRemoteConfigSettings.Current.editorStartup is not EditorStartup.Native ? "Editor simulation" : "Firebase SDK"),
                     _ => throw new InvalidOperationException("Unknown RemoteConfig result")
                 };
             } catch (OperationCanceledException) { return BootResult.Canceled("RemoteConfig startup canceled"); }
@@ -45,7 +45,7 @@ namespace RiseOn.RemoteConfig {
                 token.ThrowIfCancellationRequested();
                 await failure.ContinueAsync();
                 token.ThrowIfCancellationRequested();
-                return BootResult.Degraded("Player chose stored values and in-app defaults after Remote Config failed", postcondition: RemoteConfigInit.IsReady);
+                return BootResult.Degraded("Player chose stored values and in-app defaults after Remote Config failed", postcondition: RemoteConfigSdk.IsReady);
             } catch (OperationCanceledException) { return BootResult.Canceled("Remote Config recovery canceled"); }
             catch (Exception error) { return Failure(error); }
         }

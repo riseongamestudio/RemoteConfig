@@ -90,7 +90,7 @@ namespace RiseOn.RemoteConfig {
 
     /// <summary>
     /// A parameter's current value.<br/>
-    /// Until <see cref="RemoteConfigInit"/> completes it is the in-app default; then it is the value of launch, and for live parameters each value published later.
+    /// Until <see cref="RemoteConfigSdk"/> completes it is the in-app default; then it is the value of launch, and for live parameters each value published later.
     /// </summary>
     public sealed class RemoteValue<T> : RemoteValue {
         internal delegate bool Parser(string text, out T value);
