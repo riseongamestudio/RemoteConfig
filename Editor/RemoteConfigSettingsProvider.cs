@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using RiseOn.Firebase.Editor;
 using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;

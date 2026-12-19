@@ -1,4 +1,4 @@
-## 4.0.13
+## [4.0.13]
 
 - Correct the Unity 6.7 release identity to RiseOn.RemoteConfig, use RemoteConfigInit/FirebaseSdk, and pin the served Firebase 8.0.9/Core 8.0.19/Bootstrap 6.0.11 closure. This replaces the stale 4.0.12 artifact that exposed the legacy RiseOn.Firebase.RemoteConfig/FirebaseInit API.
 
