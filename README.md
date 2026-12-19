@@ -20,7 +20,7 @@ Unity 6000.7, Odin Inspector 4.1, Firebase 8.0.9, Core 8.0.19, Bootstrap 6.0.11,
 
 <!-- riseon:self-install -->
 ```json
-{"dependencies":{"com.riseon.remoteconfig":"4.0.13"}}
+{"dependencies":{"com.riseon.remoteconfig":"4.0.14"}}
 ```
 <!-- /riseon:self-install -->
 
@@ -49,5 +49,6 @@ See `CHANGELOG.md`.
 ## License
 
 See `LICENSE.md`.
+
 
 
