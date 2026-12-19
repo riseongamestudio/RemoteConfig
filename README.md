@@ -18,10 +18,15 @@ Unity 6000.7, Odin Inspector 4.1, Firebase 8.0.9, Core 8.0.19, Bootstrap 6.0.11,
 
 ## Installation
 
+<!-- riseon:self-install -->
 ```json
 {"dependencies":{"com.riseon.remoteconfig":"4.0.13"}}
 ```
+<!-- /riseon:self-install -->
 
+Git installation: `https://github.com/riseongamestudio/RemoteConfig.git`.
+
+Local development: use `file:D:/path/to/RemoteConfig`.
 ## Overview
 
 Configure parameters in Project Settings > RiseOn > Remote Config. Start `RemoteConfigSdk.Boot` from Bootstrap and read typed values through `RemoteKeys`.
@@ -44,4 +49,5 @@ See `CHANGELOG.md`.
 ## License
 
 See `LICENSE.md`.
+
 
