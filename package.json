@@ -1,5 +1,5 @@
 {
-  "name": "com.riseon.firebase.remoteconfig",
+  "name": "com.riseon.remoteconfig",
   "version": "4.0.13",
   "displayName": "RiseOn Remote Config",
   "description": "Typed Remote Config values through RemoteConfigInit.Boot, live updates and explicit key generation",
@@ -19,5 +19,12 @@
     "type": "git",
     "url": "https://github.com/riseongamestudio/RemoteConfig.git"
   },
-  "unityRelease": "0f1"
+  "unityRelease": "0f1",
+  "keywords": [
+    "firebase",
+    "remote-config",
+    "live-updates",
+    "configuration",
+    "unity"
+  ]
 }

@@ -37,12 +37,12 @@ Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ đượ
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.firebase.remoteconfig": "4.0.13" }
+  "dependencies": { "com.riseon.remoteconfig": "4.0.13" }
 }
 ```
 <!-- /riseon:self-install -->
 
-Dev dùng source local bằng `"com.riseon.firebase.remoteconfig": "file:D:/path/to/RemoteConfig"`.
+Dev dùng source local bằng `"com.riseon.remoteconfig": "file:D:/path/to/RemoteConfig"`.
 Dev cài qua Git URL vẫn khai đủ registry để Package Manager resolve dependency:
 
 ```text
@@ -142,6 +142,3 @@ Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene 
 ## Giấy phép
 
 Dev phân phối xem giấy phép MIT trong [LICENSE.md](LICENSE.md).
-
-
-
