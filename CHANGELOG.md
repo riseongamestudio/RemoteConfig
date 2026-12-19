@@ -1,3 +1,7 @@
+## 4.0.13
+
+- Correct the Unity 6.7 release identity to RiseOn.RemoteConfig, use RemoteConfigInit/FirebaseSdk, and pin the served Firebase 8.0.9/Core 8.0.19/Bootstrap 6.0.11 closure. This replaces the stale 4.0.12 artifact that exposed the legacy RiseOn.Firebase.RemoteConfig/FirebaseInit API.
+
 ## 4.0.0
 
 - Retarget Unity 6000.7.0f1 and the Firebase/Core/Bootstrap 8.0.0/6.0.2 line.
@@ -67,4 +71,3 @@ Mọi thay đổi đáng kể của `com.riseon.firebase.remoteconfig` được 
 - Dev mở **Project Settings > RiseOn > Remote Config** hoặc menu **RiseOn > Remote Config**; Firebase giữ cài đặt app, App Check và truy cập console dùng chung.
 - Dev giữ asset settings cùng `.meta`: GUID script và tên resource không đổi. Dev cập nhật chuỗi kiểu có assembly/namespace cũ trong asset, prefab, scene hoặc cấu hình `SerializeReference` sang `RiseOn.RemoteConfig`; pack không cung cấp shim hay MovedFrom.
 - Dev dùng Firebase Core 4.0.1 và Utils 4.1.0 từ registry. Người bảo trì dựng generator bằng SDK 8.0.408, lock NuGet và kiểm DLL khớp nguồn trên CI.
-
