@@ -82,6 +82,40 @@ namespace RiseOn.RemoteConfig.Tests {
         }
 
         [Test]
+        public void NonEmptyCatalogWritesExactInputMetadataAndCheckpointOnce() {
+            var settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
+            using var guard = new FileGuard(RemoteKeysFile.FilePath);
+            var path = RemoteKeysFile.AppliedPath;
+            var saved = File.Exists(path) ? File.ReadAllBytes(path) : null;
+            try {
+                settings.Parameters.Add(new RemoteParameter { id = 1234, key = "coins", type = RemoteValueType.Int, defaultValue = "20" });
+                File.Delete(RemoteKeysFile.FilePath);
+                File.Delete(RemoteKeysFile.FilePath + ".meta");
+                Assert.That(RemoteKeysFile.Sync(settings), Is.True);
+                CollectionAssert.AreEqual(RemoteKeysFile.GeneratedBytes(settings), File.ReadAllBytes(RemoteKeysFile.FilePath));
+                Assert.That(File.Exists(RemoteKeysFile.FilePath + ".meta"), Is.True);
+                CollectionAssert.AreEqual(RemoteKeysFile.AppliedBytes(settings), File.ReadAllBytes(path));
+                Assert.That(RemoteKeysFile.Sync(settings), Is.False);
+            } finally {
+                if (saved == null) File.Delete(path);
+                else File.WriteAllBytes(path, saved);
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void EmptyCatalogDoesNotPublishAnAbsentGeneratorInput() {
+            var settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
+            using var guard = new FileGuard(RemoteKeysFile.FilePath);
+            try {
+                File.Delete(RemoteKeysFile.FilePath);
+                Assert.That(RemoteKeysFile.IsPending(settings), Is.False);
+                Assert.That(RemoteKeysFile.Sync(settings), Is.False);
+                Assert.That(File.Exists(RemoteKeysFile.FilePath), Is.False);
+            } finally { UnityEngine.Object.DestroyImmediate(settings); }
+        }
+
+        [Test]
         public void CurrentGeneratedKeysWithMissingMetaAreAHeadlessNoOp() {
             var settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
             using var guard = new FileGuard(RemoteKeysFile.FilePath);

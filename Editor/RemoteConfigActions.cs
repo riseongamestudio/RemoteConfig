@@ -40,7 +40,7 @@ namespace RiseOn.RemoteConfig.Editor {
                 sideEffects = id switch {
                     SettingsCreate => "Creates the Remote Config Resources settings asset and Unity metadata; never replaces an existing path",
                     KeysPreview => "None",
-                    _ => "Writes only the generated RemoteKeys input and its Unity metadata; caller refactors remain an explicit production step"
+                    _ => "Writes the generated RemoteKeys input, Unity metadata and local Apply checkpoint; caller refactors remain an explicit production step"
                 },
                 undo = id is SettingsCreate or KeysApply
             };
@@ -84,8 +84,13 @@ namespace RiseOn.RemoteConfig.Editor {
                 if (backend.Playing) return Error("unsupportedMode", "Apply Remote Config setup outside Play mode.");
                 IssueService.RequireMutation();
                 if (Descriptor.id == SettingsCreate) backend.Create(); else backend.ApplyKeys();
-                foreach (var change in changes)
-                    change.afterHash = File.Exists(change.path) ? Hash(change.path) : "";
+                foreach (var change in changes) {
+                    if (!File.Exists(change.path)) return Error("writeFailed", "Remote Config did not produce a planned output.");
+                    var actual = Hash(change.path);
+                    if (!string.IsNullOrEmpty(change.afterHash) && change.afterHash != actual)
+                        return Error("writeFailed", "Remote Config output differs from the reviewed preview.");
+                    change.afterHash = actual;
+                }
                 return new ActionResult {
                     status = "applied", changed = true, changes = changes,
                     requiresRecompile = Descriptor.requiresRecompile && changes.Any(change => string.Equals(change.path, RemoteKeysFile.FilePath, StringComparison.OrdinalIgnoreCase)),
@@ -169,7 +174,11 @@ namespace RiseOn.RemoteConfig.Editor {
             if (RemoteKeysFile.HeadlessMutationProblem(settings) is { } problem) throw new InvalidOperationException(problem);
             var bytes = RemoteKeysFile.GeneratedBytes(settings);
             var changes = new List<FileChange>();
-            if (!FileMatches(RemoteKeysFile.FilePath, bytes)) changes.Add(Change(RemoteKeysFile.FilePath, bytes, "write"));
+            // Match Sync exactly. An absent input represents an empty catalog and needs no file.
+            if (RemoteKeysFile.IsPending(settings)) {
+                changes.Add(Change(RemoteKeysFile.FilePath, bytes, "write"));
+                AddMetadata(changes, new[] { RemoteKeysFile.FilePath });
+            }
             var checkpoint = RemoteKeysFile.AppliedBytes(settings);
             if (!FileMatches(RemoteKeysFile.AppliedPath, checkpoint)) changes.Add(Change(RemoteKeysFile.AppliedPath, checkpoint, "write"));
             return changes.OrderBy(change => change.path, StringComparer.Ordinal).ToList();
@@ -178,6 +187,8 @@ namespace RiseOn.RemoteConfig.Editor {
         static FirebaseRemoteConfigSettings RequireSettings() => RemoteConfigSettingsProvider.Find() ?? throw new InvalidOperationException("Create Remote Config settings before generating keys.");
 
         static void ValidateKeys(FirebaseRemoteConfigSettings settings) {
+            if (!AssetDatabase.GetAssetPath(settings).StartsWith("Assets/", StringComparison.Ordinal) || EditorUtility.IsDirty(settings))
+                throw new InvalidOperationException("Save the project Remote Config settings before generating keys.");
             var problems = RemoteParameterRules.Problems(settings);
             if (problems.Count > 0) throw new InvalidOperationException("Fix Remote Config parameters before generating keys:\n- " + string.Join("\n- ", problems));
             if (settings.Parameters.Any(parameter => parameter.Id <= 0)) throw new InvalidOperationException("Every Remote Config parameter needs a positive id. Open Project Settings > RiseOn > Remote Config once to number hand-authored parameters.");
