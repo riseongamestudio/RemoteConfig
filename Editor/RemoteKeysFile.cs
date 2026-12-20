@@ -57,7 +57,8 @@ namespace RiseOn.RemoteConfig.Editor {
 
             // Prefer the actual generated input. If it was deleted, the last applied snapshot is the
             // only durable evidence of the names that callers may still reference.
-            var baseline = File.Exists(FilePath) ? FileText() : AppliedKeys();
+            var baseline = FileText();
+            if (string.IsNullOrWhiteSpace(baseline)) baseline = AppliedKeys();
             if (string.IsNullOrEmpty(baseline)) return null;
 
             var written = new Dictionary<int, string>();
@@ -80,7 +81,7 @@ namespace RiseOn.RemoteConfig.Editor {
             return "Remote Config key definitions changed (" + string.Join("; ", details) + "). Preview and apply caller refactors in Project Settings > RiseOn > Remote Config before regenerating keys.";
 
             static string AppliedKeys() {
-                var json = LoadAppliedJson();
+                var json = File.Exists(AppliedPath) ? File.ReadAllText(AppliedPath) : "";
                 if (string.IsNullOrEmpty(json)) return "";
                 try { return JsonUtility.FromJson<Applied>(json)?.keys ?? ""; }
                 catch (ArgumentException error) { throw new InvalidOperationException("The applied Remote Config key snapshot is malformed. Repair it before applying through the headless action.", error); }
@@ -191,7 +192,10 @@ namespace RiseOn.RemoteConfig.Editor {
         /// <summary>Keeps the parameters while the file matches them, so <see cref="Revert"/> can come back to them; the page calls it as it draws.</summary>
         internal static void Remember(FirebaseRemoteConfigSettings settings) {
             var json = Encoding.UTF8.GetString(AppliedBytes(settings));
-            if (json == LoadAppliedJson()) return;
+            if (File.Exists(AppliedPath) && json == File.ReadAllText(AppliedPath)) {
+                if (json != appliedJson) { appliedJson = json; applied = null; }
+                return;
+            }
 
             Directory.CreateDirectory(Path.GetDirectoryName(AppliedPath)!);
             File.WriteAllText(AppliedPath, json, new UTF8Encoding(false));

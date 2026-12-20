@@ -4,6 +4,10 @@ All notable changes to `com.riseon.remoteconfig` are recorded here, following [K
 
 ## [Unreleased]
 
+## [4.0.16] - 2026-12-20
+
+- Match CLI preview to the actual generator transaction for empty catalogs, include new metadata, and verify written files before reporting success.
+
 ## [4.0.15] - 2026-12-20
 
 ### Fixed
