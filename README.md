@@ -73,17 +73,17 @@ Declare an Int key named `coins` for this example. Wrong types throw `InvalidCas
 
 ## Project settings
 
-Create settings writes `Assets/RiseOn/RemoteConfig/Resources/RiseOnRemoteConfigSettings.asset`. Fetch settings, Boot settings, defaults and Live flags save with Undo. Key definition changes require Apply generated keys.
-
 ### Typed Core actions
 
-The package registers three headless Core actions for automation. They use the same package APIs as Project Settings and never open a modal window:
+The package registers three headless Core actions for automation and never opens a modal window:
 
 - `remoteconfig.settings.create` creates the Resources settings asset when it is absent; an occupied path is reported instead of being replaced.
 - `remoteconfig.keys.preview` validates the current parameters and returns the exact generated key-file and local Revert-checkpoint diff without writing.
-- `remoteconfig.keys.apply` rechecks the preview revision, authoring state and output hashes before invoking the official key writer. A changed authoring asset or generated file returns `stalePlan`; an unchanged output returns `noOp`.
+- `remoteconfig.keys.apply` rechecks the preview revision, authoring state and output hashes before invoking the official key writer. Changed authoring state or generated output returns `stalePlan`; unchanged output returns `noOp`.
 
-Callers remain untouched. Key renames and removals still require the explicit Project Settings refactor workflow. All mutations require the Core request id and run outside Play mode.
+Key renames and removals still require the explicit Project Settings refactor workflow. Headless mutations require a Core request id and run outside Play mode.
+
+Create settings writes `Assets/RiseOn/RemoteConfig/Resources/RiseOnRemoteConfigSettings.asset`. Fetch settings, Boot settings, defaults and Live flags save with Undo. Key definition changes require Apply generated keys.
 
 Apply writes `Assets/RiseOn/RemoteConfig/Generated/Keys.RiseOnRemoteConfigGenerator.additionalfile`; Unity recompiles the enum and properties. To rename a key, preview caller changes and refactor RemoteKey/RemoteKeys before Apply. Revert parameter edits restores the parameter snapshot, including defaults and Live, while preserving Fetch/Boot edits and scripts already refactored.
 
