@@ -39,7 +39,7 @@ Install Odin first, then add any missing registries to `Packages/manifest.json`.
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.remoteconfig": "4.0.14" }
+  "dependencies": { "com.riseon.remoteconfig": "4.0.15" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -74,6 +74,16 @@ Declare an Int key named `coins` for this example. Wrong types throw `InvalidCas
 ## Project settings
 
 Create settings writes `Assets/RiseOn/RemoteConfig/Resources/RiseOnRemoteConfigSettings.asset`. Fetch settings, Boot settings, defaults and Live flags save with Undo. Key definition changes require Apply generated keys.
+
+### Typed Core actions
+
+The package registers three headless Core actions for automation. They use the same package APIs as Project Settings and never open a modal window:
+
+- `remoteconfig.settings.create` creates the Resources settings asset when it is absent; an occupied path is reported instead of being replaced.
+- `remoteconfig.keys.preview` validates the current parameters and returns the exact generated key-file and local Revert-checkpoint diff without writing.
+- `remoteconfig.keys.apply` rechecks the preview revision, authoring state and output hashes before invoking the official key writer. A changed authoring asset or generated file returns `stalePlan`; an unchanged output returns `noOp`.
+
+Callers remain untouched. Key renames and removals still require the explicit Project Settings refactor workflow. All mutations require the Core request id and run outside Play mode.
 
 Apply writes `Assets/RiseOn/RemoteConfig/Generated/Keys.RiseOnRemoteConfigGenerator.additionalfile`; Unity recompiles the enum and properties. To rename a key, preview caller changes and refactor RemoteKey/RemoteKeys before Apply. Revert parameter edits restores the parameter snapshot, including defaults and Live, while preserving Fetch/Boot edits and scripts already refactored.
 

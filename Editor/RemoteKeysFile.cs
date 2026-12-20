@@ -24,7 +24,7 @@ namespace RiseOn.RemoteConfig.Editor {
         internal const string FilePath = "Assets/RiseOn/RemoteConfig/Generated/Keys.RiseOnRemoteConfigGenerator.additionalfile";
 
         // The parameters as they were the last time the page saw them match the file, for Revert. In Library, as only this machine kept them.
-        private const string AppliedPath = "Library/RiseOn/RemoteConfigApplied.json";
+        internal const string AppliedPath = "Library/RiseOn/RemoteConfigApplied.json";
 
         private static string  appliedJson;
         private static Applied applied;
@@ -37,6 +37,12 @@ namespace RiseOn.RemoteConfig.Editor {
 
         /// <summary>The file says what the parameters say.</summary>
         internal static bool IsCurrent(FirebaseRemoteConfigSettings settings) => FileText() == Text(settings);
+
+        /// <summary>Returns the exact bytes the official generator input writer will use, without touching the asset or disk.</summary>
+        internal static byte[] GeneratedBytes(FirebaseRemoteConfigSettings settings) => new UTF8Encoding(false).GetBytes(Text(settings));
+
+        /// <summary>Returns the exact local Revert checkpoint bytes written by the official Apply path.</summary>
+        internal static byte[] AppliedBytes(FirebaseRemoteConfigSettings settings) => Encoding.UTF8.GetBytes(JsonUtility.ToJson(new Applied { keys = Text(settings), parameters = settings.Parameters }));
 
         /// <summary>The asset's keys are not the file's, and nothing stops the file from being written.</summary>
         internal static bool IsPending(FirebaseRemoteConfigSettings settings) => RemoteParameterRules.Problems(settings).Count is 0 && !IsCurrent(settings);
@@ -143,7 +149,7 @@ namespace RiseOn.RemoteConfig.Editor {
 
         /// <summary>Keeps the parameters while the file matches them, so <see cref="Revert"/> can come back to them; the page calls it as it draws.</summary>
         internal static void Remember(FirebaseRemoteConfigSettings settings) {
-            var json = JsonUtility.ToJson(new Applied { keys = Text(settings), parameters = settings.Parameters });
+            var json = Encoding.UTF8.GetString(AppliedBytes(settings));
             if (json == LoadAppliedJson()) return;
 
             Directory.CreateDirectory(Path.GetDirectoryName(AppliedPath)!);
