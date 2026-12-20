@@ -47,6 +47,46 @@ namespace RiseOn.RemoteConfig.Editor {
         /// <summary>The asset's keys are not the file's, and nothing stops the file from being written.</summary>
         internal static bool IsPending(FirebaseRemoteConfigSettings settings) => RemoteParameterRules.Problems(settings).Count is 0 && !IsCurrent(settings);
 
+        /// <summary>
+        /// Returns a problem when a headless Apply would silently rename or remove a generated key.
+        /// The interactive settings page offers the caller-refactor flow for these edits; a CLI action
+        /// must fail closed because it cannot open that flow or invoke <see cref="CodeRename"/>.
+        /// </summary>
+        internal static string HeadlessMutationProblem(FirebaseRemoteConfigSettings settings) {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+
+            // Prefer the actual generated input. If it was deleted, the last applied snapshot is the
+            // only durable evidence of the names that callers may still reference.
+            var baseline = File.Exists(FilePath) ? FileText() : AppliedKeys();
+            if (string.IsNullOrEmpty(baseline)) return null;
+
+            var written = new Dictionary<int, string>();
+            foreach (var line in baseline.Split('\n')) {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                var parts = line.TrimEnd('\r').Split('\t');
+                if (parts.Length != 4 || !int.TryParse(parts[0], out var id) || id <= 0 || !written.TryAdd(id, parts[1]))
+                    return "The existing Remote Config key definitions are malformed. Repair the generated file before applying through the headless action.";
+            }
+
+            var current = settings.Parameters.ToDictionary(parameter => parameter.Id, parameter => parameter.Key);
+            var renames = written.Where(pair => current.TryGetValue(pair.Key, out var key) && key != pair.Value)
+                .Select(pair => $"{pair.Value} -> {current[pair.Key]}").ToArray();
+            var removals = written.Where(pair => !current.ContainsKey(pair.Key)).Select(pair => pair.Value).ToArray();
+            if (renames.Length is 0 && removals.Length is 0) return null;
+
+            var details = new List<string>();
+            if (renames.Length > 0) details.Add("renames: " + string.Join(", ", renames));
+            if (removals.Length > 0) details.Add("removed keys: " + string.Join(", ", removals));
+            return "Remote Config key definitions changed (" + string.Join("; ", details) + "). Preview and apply caller refactors in Project Settings > RiseOn > Remote Config before regenerating keys.";
+
+            static string AppliedKeys() {
+                var json = LoadAppliedJson();
+                if (string.IsNullOrEmpty(json)) return "";
+                try { return JsonUtility.FromJson<Applied>(json)?.keys ?? ""; }
+                catch (ArgumentException error) { throw new InvalidOperationException("The applied Remote Config key snapshot is malformed. Repair it before applying through the headless action.", error); }
+            }
+        }
+
         /// <summary>The keys whose name changed since the file was written, by id, as code names them.</summary>
         internal static List<(string From, string To)> Renames(FirebaseRemoteConfigSettings settings) {
             var written = new Dictionary<int, string>();
@@ -61,15 +101,16 @@ namespace RiseOn.RemoteConfig.Editor {
         /// <summary>
         /// Writes the file when its text would change and the parameters have no problem; Unity recompiles after. Callers stay unchanged.
         /// </summary>
-        internal static void Sync(FirebaseRemoteConfigSettings settings) {
+        internal static bool Sync(FirebaseRemoteConfigSettings settings) {
             Number(settings);
-            if (!IsPending(settings)) return;
+            if (!IsPending(settings)) return false;
 
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, Text(settings), new UTF8Encoding(false));
             Remember(settings);
             // Import the generated key input once.
             AssetDatabase.Refresh();
+            return true;
 
             /// <summary>Gives an id to the parameters a hand edit left without one; the page gives the ones its + button adds.</summary>
             static void Number(FirebaseRemoteConfigSettings settings) {

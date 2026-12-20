@@ -62,6 +62,62 @@ namespace RiseOn.RemoteConfig.Tests {
                 UnityEngine.Object.DestroyImmediate(settings);
             }
         }
+
+        [Test]
+        public void HeadlessKeyApplyRejectsRenameAndRemovalFromGeneratedState() {
+            var settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
+            using var guard = new FileGuard(RemoteKeysFile.FilePath);
+            try {
+                settings.Parameters.Add(new RemoteParameter { id = 1234, key = "coins", type = RemoteValueType.Int, defaultValue = "20" });
+                File.WriteAllText(RemoteKeysFile.FilePath, "1234\tcoins\tint\t\n5678\told_key\tstring\t\n", new UTF8Encoding(false));
+                settings.Parameters[0].Key = "renamed";
+
+                var problem = RemoteKeysFile.HeadlessMutationProblem(settings);
+                Assert.That(problem, Does.Contain("renames"));
+                Assert.That(problem, Does.Contain("removed keys"));
+                Assert.That(File.ReadAllText(RemoteKeysFile.FilePath), Does.Contain("coins"));
+            } finally {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void CurrentGeneratedKeysWithMissingMetaAreAHeadlessNoOp() {
+            var settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
+            using var guard = new FileGuard(RemoteKeysFile.FilePath);
+            try {
+                settings.Parameters.Add(new RemoteParameter { id = 1234, key = "coins", type = RemoteValueType.Int, defaultValue = "20" });
+                File.WriteAllBytes(RemoteKeysFile.FilePath, RemoteKeysFile.GeneratedBytes(settings));
+                File.Delete(RemoteKeysFile.FilePath + ".meta");
+
+                Assert.That(RemoteKeysFile.Sync(settings), Is.False);
+                Assert.That(File.Exists(RemoteKeysFile.FilePath + ".meta"), Is.False);
+                Assert.That(RemoteKeysFile.IsCurrent(settings), Is.True);
+            } finally {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void DeletedGeneratedFileUsesAppliedSnapshotToRejectRename() {
+            var settings = ScriptableObject.CreateInstance<FirebaseRemoteConfigSettings>();
+            using var guard = new FileGuard(RemoteKeysFile.FilePath);
+            var appliedPath = RemoteKeysFile.AppliedPath;
+            var hadApplied = File.Exists(appliedPath);
+            var appliedBytes = hadApplied ? File.ReadAllBytes(appliedPath) : null;
+            try {
+                settings.Parameters.Add(new RemoteParameter { id = 1234, key = "coins", type = RemoteValueType.Int, defaultValue = "20" });
+                RemoteKeysFile.Remember(settings);
+                File.Delete(RemoteKeysFile.FilePath);
+                settings.Parameters[0].Key = "renamed";
+
+                Assert.That(RemoteKeysFile.HeadlessMutationProblem(settings), Does.Contain("renames"));
+            } finally {
+                if (hadApplied) File.WriteAllBytes(appliedPath, appliedBytes);
+                else File.Delete(appliedPath);
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
         [TestCase(1, "abc")]
         [TestCase(0, "maybe")]
         [TestCase(2, "abc")]

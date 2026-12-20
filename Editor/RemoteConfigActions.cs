@@ -96,7 +96,7 @@ namespace RiseOn.RemoteConfig.Editor {
             catch (UnauthorizedAccessException) { return Error("writeFailed", "Remote Config setup files are not writable. Check file access and preview again."); }
         }
 
-        string Preparation(IEnumerable<FileChange> changes) => CoreActions.HashText(
+        string Preparation(IEnumerable<FileChange> changes) => HashText(
             Descriptor.id + "\n" + backend.Revision + "\n" + string.Join("\n", changes.Select(change => change.path + ":" + change.beforeHash + ":" + change.afterHash + ":" + change.operation)));
 
         static bool SameChanges(IReadOnlyList<FileChange> first, IReadOnlyList<FileChange> second) =>
@@ -104,6 +104,11 @@ namespace RiseOn.RemoteConfig.Editor {
                 a != null && b != null && a.path == b.path && a.beforeHash == b.beforeHash && a.afterHash == b.afterHash && a.operation == b.operation).All(equal => equal);
 
         static ActionResult Error(string code, string message) => new() { status = code, errorCode = code, message = message };
+
+        static string HashText(string value) {
+            using var sha = SHA256.Create();
+            return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(value))).Replace("-", "").ToLowerInvariant();
+        }
 
         internal static string Hash(string path) {
             if (!File.Exists(path)) return "";
@@ -143,11 +148,10 @@ namespace RiseOn.RemoteConfig.Editor {
         public void ApplyKeys() {
             var settings = RequireSettings();
             ValidateKeys(settings);
-            RemoteKeysFile.Sync(settings);
-            // Sync intentionally returns early when the generated file is already
-            // current. The headless transaction still has to restore its local
-            // Revert checkpoint when that checkpoint was deleted or drifted.
-            RemoteKeysFile.Remember(settings);
+            // Sync remembers a newly written generated file. If only the applied
+            // checkpoint is stale, refresh that checkpoint once without duplicating
+            // the Remember write performed by Sync.
+            if (!RemoteKeysFile.Sync(settings)) RemoteKeysFile.Remember(settings);
         }
 
         List<FileChange> PreviewCreate() {
@@ -162,12 +166,12 @@ namespace RiseOn.RemoteConfig.Editor {
         List<FileChange> PreviewKeys() {
             var settings = RequireSettings();
             ValidateKeys(settings);
+            if (RemoteKeysFile.HeadlessMutationProblem(settings) is { } problem) throw new InvalidOperationException(problem);
             var bytes = RemoteKeysFile.GeneratedBytes(settings);
             var changes = new List<FileChange>();
             if (!FileMatches(RemoteKeysFile.FilePath, bytes)) changes.Add(Change(RemoteKeysFile.FilePath, bytes, "write"));
             var checkpoint = RemoteKeysFile.AppliedBytes(settings);
             if (!FileMatches(RemoteKeysFile.AppliedPath, checkpoint)) changes.Add(Change(RemoteKeysFile.AppliedPath, checkpoint, "write"));
-            AddMetadata(changes, new[] { RemoteKeysFile.FilePath });
             return changes.OrderBy(change => change.path, StringComparer.Ordinal).ToList();
         }
 
