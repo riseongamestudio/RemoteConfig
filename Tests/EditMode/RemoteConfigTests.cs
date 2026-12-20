@@ -69,7 +69,7 @@ namespace RiseOn.RemoteConfig.Tests {
             using var guard = new FileGuard(RemoteKeysFile.FilePath);
             try {
                 settings.Parameters.Add(new RemoteParameter { id = 1234, key = "coins", type = RemoteValueType.Int, defaultValue = "20" });
-                File.WriteAllText(RemoteKeysFile.FilePath, "1234\tcoins\tint\t\n5678\told_key\tstring\t\n", new UTF8Encoding(false));
+                File.WriteAllText(RemoteKeysFile.FilePath, "1234\tcoins\tint\t\n5678\told_key\tstring\t\n", new System.Text.UTF8Encoding(false));
                 settings.Parameters[0].Key = "renamed";
 
                 var problem = RemoteKeysFile.HeadlessMutationProblem(settings);
