@@ -5,6 +5,7 @@
     "RiseOn.RemoteConfig",
     "UniTask",
     "RiseOn.RemoteConfig.Editor",
+    "RiseOn.Core.Editor",
     "RiseOn.Bootstrap",
     "RiseOn.Firebase",
     "RiseOn.Core.TestSupport"

@@ -4,11 +4,17 @@ All notable changes to `com.riseon.remoteconfig` are recorded here, following [K
 
 ## [Unreleased]
 
+## [4.0.15] - 2026-12-20
+
 ### Fixed
 
 - Reconcile canonical RemoteConfigSdk/FirebaseSdk and Utility API names with the served runtime; retain current settings UI folding and balanced GUI state fixes.
 - Restore Unity 6.7 scene-handle validation with ulong identities and compile the actual RemoteKeys runtime contract in generator checks.
 - Retain the default branch's detailed setup, recovery and console workflow documentation and complete release history in English.
+
+### Added
+
+- Add typed Core headless actions for creating Remote Config settings and previewing or applying generated key definitions. Preview is read-only; Apply rechecks the exact output diff and rejects stale or conflicting plans.
 
 ## [4.0.14] - 2026-12-20
 
