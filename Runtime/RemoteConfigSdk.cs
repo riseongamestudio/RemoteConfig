@@ -16,9 +16,9 @@ using Firebase.RemoteConfig;
 
 namespace RiseOn.RemoteConfig {
     /// <summary>Consumer state for the pack startup owned by its Bootstrap step.</summary>
-    public static class RemoteConfigInit {
+    public static class RemoteConfigSdk {
         private static UniTaskCompletionSource completion = new();
-        internal static readonly RemoteConfigInitBootStep boot = new();
+        internal static readonly RemoteConfigSdkBootStep boot = new();
         public static BootStep Boot => boot;
         public static bool IsSimulated { get; private set; }
         internal static bool IsUnsupported { get; private set; }
@@ -32,17 +32,17 @@ namespace RiseOn.RemoteConfig {
 
         /// <summary>Waits for the current Boot attempt; throws before Boot or when that attempt fails.</summary>
         public static UniTask WaitUntilCompleteAsync() {
-            if (!started) throw new InvalidOperationException("Run RemoteConfigInit.Boot first.");
+            if (!started) throw new InvalidOperationException("Run RemoteConfigSdk.Boot first.");
             return ReadCompletionAsync(current, completion);
 
             static async UniTask ReadCompletionAsync(Attempt attempt, UniTaskCompletionSource completed) {
                 var result = await attempt.Result.Task;
-                if (result is RemoteConfigInitFailed failed && !IsReady) throw failed.Error;
+                if (result is RemoteConfigSdkFailed failed && !IsReady) throw failed.Error;
                 await completed.Task;
             }
         }
 
-        internal static async UniTask<RemoteConfigInitResult> StartAsync(CancellationToken token) {
+        internal static async UniTask<RemoteConfigSdkResult> StartAsync(CancellationToken token) {
             token.ThrowIfCancellationRequested();
             started = true;
             IsReady = false;
@@ -74,17 +74,17 @@ namespace RiseOn.RemoteConfig {
         }
 
         private static void Run() {
-            if (!FirebaseInit.IsSupported) {
-                Debug.LogError($"{nameof(RemoteConfigInit)}: Remote Config does not run on {Application.platform}; every value keeps its in-app default");
+            if (!FirebaseSdk.IsSupported) {
+                Debug.LogError($"{nameof(RemoteConfigSdk)}: Remote Config does not run on {Application.platform}; every value keeps its in-app default");
                 IsUnsupported = true;
-                current.Result.TrySetResult(new RemoteConfigInitUnsupported());
+                current.Result.TrySetResult(new RemoteConfigSdkUnsupported());
                 completion.TrySetResult();
                 return;
             }
 
             if (Application.isEditor && FirebaseRemoteConfigSettings.Current.editorStartup is not EditorStartup.Native) {
                 if (FirebaseRemoteConfigSettings.Current.editorStartup is EditorStartup.Failure) {
-                    current.Result.TrySetResult(new RemoteConfigInitFailed(new InvalidOperationException("Editor simulation failure"), false, null, () => ContinueSimulationAsync()));
+                    current.Result.TrySetResult(new RemoteConfigSdkFailed(new InvalidOperationException("Editor simulation failure"), false, null, () => ContinueSimulationAsync()));
                     return;
                 }
                 RemoteValues.Apply(RemoteValues.All, _ => null);
@@ -92,7 +92,7 @@ namespace RiseOn.RemoteConfig {
                 IsSimulated = true;
                 completion.TrySetResult();
 
-                current.Result.TrySetResult(new RemoteConfigInitSucceeded());
+                current.Result.TrySetResult(new RemoteConfigSdkSucceeded());
                 return;
             }
 
@@ -102,14 +102,14 @@ namespace RiseOn.RemoteConfig {
 
 #if ((HAS_FIREBASE_SDK))
             static async UniTaskVoid RunAsync(Attempt attempt) {
-                if (!FirebaseInit.IsReady || FirebaseInit.IsSimulated) {
-                    attempt.Result.TrySetResult(new RemoteConfigInitFailed(new InvalidOperationException("Native Remote Config requires FirebaseInit.Boot with Native Editor startup."), false, null, null));
+                if (!FirebaseSdk.IsReady || FirebaseSdk.IsSimulated) {
+                    attempt.Result.TrySetResult(new RemoteConfigSdkFailed(new InvalidOperationException("Native Remote Config requires FirebaseSdk.Boot with Native Editor startup."), false, null, null));
                     return;
                 }
                 try { attempt.Result.TrySetResult(await AttemptAsync(attempt)); }
                 catch (Exception error) { attempt.Fail(error); }
 
-                static async UniTask<RemoteConfigInitResult> AttemptAsync(Attempt attempt) {
+                static async UniTask<RemoteConfigSdkResult> AttemptAsync(Attempt attempt) {
                     FirebaseRemoteConfigSettings settings;
                     FirebaseRemoteConfig         config   = null;
                     var                          fetching = false;
@@ -141,7 +141,7 @@ namespace RiseOn.RemoteConfig {
                         await UniTask.SwitchToMainThread();
                         EnsureCurrent(attempt);
                         var result = Complete(config, attempt);
-                        if (result is RemoteConfigInitSucceeded && settings.Loading is RemoteConfigLoading.NextLaunch) FetchForNextLaunchAsync(config, FetchInterval(settings)).Forget();
+                        if (result is RemoteConfigSdkSucceeded && settings.Loading is RemoteConfigLoading.NextLaunch) FetchForNextLaunchAsync(config, FetchInterval(settings)).Forget();
                         return result;
                     } catch (OperationCanceledException) { throw; }
                     catch (Exception e) {
@@ -151,8 +151,8 @@ namespace RiseOn.RemoteConfig {
                         // fetch's for any other failure.
                         var reason = fetching ? config.Info.LastFetchFailureReason : FetchFailureReason.Error;
                         var cause  = $"{reason}{(string.IsNullOrEmpty(e.Message) ? "" : ": " + e.Message)}";
-                        Debug.LogError($"{nameof(RemoteConfigInit)}: loading failed ({cause}); waiting for a retry or continue");
-                        return new RemoteConfigInitFailed(e, reason is FetchFailureReason.Throttled, RetryAsync, () => ContinueAsync(config, attempt));
+                        Debug.LogError($"{nameof(RemoteConfigSdk)}: loading failed ({cause}); waiting for a retry or continue");
+                        return new RemoteConfigSdkFailed(e, reason is FetchFailureReason.Throttled, RetryAsync, () => ContinueAsync(config, attempt));
                     }
 
                     // Nothing waits on it: a failure only means the next launch keeps today's values and fetches again.
@@ -160,15 +160,15 @@ namespace RiseOn.RemoteConfig {
                         try {
                             await config.FetchAsync(interval);
                             await UniTask.SwitchToMainThread();
-                            Debug.Log($"{nameof(RemoteConfigInit)}: fetched for the next launch");
+                            Debug.Log($"{nameof(RemoteConfigSdk)}: fetched for the next launch");
                         } catch (Exception) {
                             await UniTask.SwitchToMainThread();
-                            Debug.LogWarning($"{nameof(RemoteConfigInit)}: fetch for the next launch failed ({config.Info.LastFetchFailureReason})");
+                            Debug.LogWarning($"{nameof(RemoteConfigSdk)}: fetch for the next launch failed ({config.Info.LastFetchFailureReason})");
                         }
                     }
 
                     // Bootstrap owns retries; the internal value transaction reuses the same attempt entry point.
-                    static UniTask<RemoteConfigInitResult> RetryAsync() {
+                    static UniTask<RemoteConfigSdkResult> RetryAsync() {
                         return StartAsync(current.Token);
                     }
 
@@ -190,7 +190,7 @@ namespace RiseOn.RemoteConfig {
                         await UniTask.SwitchToMainThread();
                         EnsureCurrent(attempt);
                         var result = Complete(config, attempt, useDefaults: true);
-                        if (result is RemoteConfigInitFailed failed) throw failed.Error;
+                        if (result is RemoteConfigSdkFailed failed) throw failed.Error;
                     }
 
                     static string Default(FirebaseRemoteConfigSettings settings, string key) {
@@ -201,12 +201,12 @@ namespace RiseOn.RemoteConfig {
                         return TimeSpan.FromMinutes(Debug.isDebugBuild ? settings.DevelopmentMinimumFetchIntervalMinutes : settings.MinimumFetchIntervalMinutes);
                     }
 
-                    static RemoteConfigInitResult Complete(FirebaseRemoteConfig config, Attempt attempt, bool useDefaults = false) {
+                    static RemoteConfigSdkResult Complete(FirebaseRemoteConfig config, Attempt attempt, bool useDefaults = false) {
                         EnsureCurrent(attempt);
                         var result = ApplyLaunch(RemoteValues.All, key => Read(config, key), RetryAsync, () => ContinueAsync(config, attempt), useDefaults);
-                        if (result is RemoteConfigInitFailed) return result;
+                        if (result is RemoteConfigSdkFailed) return result;
 
-                        Debug.Log($"{nameof(RemoteConfigInit)}: ready ({config.Info.LastFetchStatus}, fetched {config.Info.FetchTime:u})");
+                        Debug.Log($"{nameof(RemoteConfigSdk)}: ready ({config.Info.LastFetchStatus}, fetched {config.Info.FetchTime:u})");
 
                         if (listening == null && RemoteValues.All.Any(value => value.IsLive)) {
                             listening = config;
@@ -230,7 +230,7 @@ namespace RiseOn.RemoteConfig {
                 if (listening == null) return;
 
                 if (error is not RemoteConfigError.None) {
-                    Debug.LogWarning($"{nameof(RemoteConfigInit)}: real-time updates failed ({error})");
+                    Debug.LogWarning($"{nameof(RemoteConfigSdk)}: real-time updates failed ({error})");
                     return;
                 }
 
@@ -245,7 +245,7 @@ namespace RiseOn.RemoteConfig {
                     if (!IsReady || !ReferenceEquals(listening, config)) return;
                     RemoteValues.Apply(live, key => Read(config, key));
                 } catch (Exception e) {
-                    Debug.LogError($"{nameof(RemoteConfigInit)}: applying a live update failed ({e.Message})");
+                    Debug.LogError($"{nameof(RemoteConfigSdk)}: applying a live update failed ({e.Message})");
                     return;
                 }
             }
@@ -259,16 +259,16 @@ namespace RiseOn.RemoteConfig {
 
 #endif
 
-        internal static RemoteConfigInitResult ApplyLaunch(IEnumerable<RemoteValue> values, Func<string, string> read,
-            Func<UniTask<RemoteConfigInitResult>> retry, Func<UniTask> proceed, bool useDefaults = false) {
+        internal static RemoteConfigSdkResult ApplyLaunch(IEnumerable<RemoteValue> values, Func<string, string> read,
+            Func<UniTask<RemoteConfigSdkResult>> retry, Func<UniTask> proceed, bool useDefaults = false) {
             try {
                 RemoteValues.Apply(values, read, useDefaults);
                 IsReady = true;
                 completion.TrySetResult();
-                return new RemoteConfigInitSucceeded();
+                return new RemoteConfigSdkSucceeded();
             } catch (Exception e) {
-                Debug.LogError($"{nameof(RemoteConfigInit)}: applying launch values failed ({e.Message}); waiting for a retry or continue");
-                return new RemoteConfigInitFailed(e, false, retry, proceed);
+                Debug.LogError($"{nameof(RemoteConfigSdk)}: applying launch values failed ({e.Message}); waiting for a retry or continue");
+                return new RemoteConfigSdkFailed(e, false, retry, proceed);
             }
         }
 
@@ -276,7 +276,7 @@ namespace RiseOn.RemoteConfig {
             RemoteValues.Apply(RemoteValues.All, _ => null);
             IsReady = true;
             IsSimulated = true;
-            current.Result.TrySetResult(new RemoteConfigInitSucceeded());
+            current.Result.TrySetResult(new RemoteConfigSdkSucceeded());
             completion.TrySetResult();
             return UniTask.CompletedTask;
         }
@@ -288,7 +288,7 @@ namespace RiseOn.RemoteConfig {
 
         internal sealed class Attempt {
             public CancellationToken Token;
-            public readonly UniTaskCompletionSource<RemoteConfigInitResult> Result = new();
+            public readonly UniTaskCompletionSource<RemoteConfigSdkResult> Result = new();
 
             // A Retry drops a failed attempt; reading its error now keeps the finalizer from logging it as unobserved. Awaiters still receive it.
             public void Fail(Exception error) {

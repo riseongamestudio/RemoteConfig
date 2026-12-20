@@ -1,8 +1,7 @@
-# Đóng góp
+# Contributing
 
-Tác giả và reviewer đọc [luật RiseOn](https://github.com/riseongamestudio/upm/blob/f2dcb42dfeb35108ad7bb104513df4f76eb5b317/CONTRIBUTING.md), kiểm sandbox và ghi thay đổi trong CHANGELOG trước khi phát hành.
+Read the [RiseOn rules](https://github.com/riseongamestudio/upm/blob/f2dcb42dfeb35108ad7bb104513df4f76eb5b317/CONTRIBUTING.md), verify changes in an isolated sandbox and update CHANGELOG before release.
 
+Use Unity 6000.7 and licensed Odin Inspector 4.1 with ODIN_INSPECTOR_4_1. Keep the source generator DLL aligned with its source as described in [Generator~/README.md](https://github.com/riseongamestudio/RemoteConfig/blob/main/Generator~/README.md). Test projects list this package in `testables`; check Editor, Android and iOS, and confirm the no-Odin configuration reports only the Requirements error.
 
-Người bảo trì đọc [quy trình generator](Generator~/README.md), giữ DLL khớp nguồn, và chạy các test dưới `Tests/` trong sandbox có Odin với package này trong `testables` của manifest. Reviewer kiểm Editor, Android, iOS bằng `sandbox check`, rồi kiểm profile không Odin chỉ báo lỗi Requirements.
-
-Người bảo trì kiểm cùng Firebase Core 5.0.0 theo `package.json`; trong sandbox của đợt này, trỏ `com.riseon.firebase` bằng `file:` tới bản Core cùng đợt. Người phát hành chờ Firebase 5.0.0 được served trên registry trước khi phát hành RemoteConfig, rồi kiểm `python tools/riseon.py check --root . --worktree --all --network` trước khi tạo tag.
+The minimum dependency closure is Firebase 8.0.9, Core 8.0.19 and Bootstrap 6.0.11. A sandbox can use a local `file:` reference to the corresponding Firebase source while developing, but releases require served registry dependencies. Run generator contract tests, DLL parity and package lint before tagging. Online dependency closure and Unity/Player/device gates are separate from offline lint.

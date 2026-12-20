@@ -1,35 +1,36 @@
 # RiseOn Remote Config
 
-Dev cấu hình pack tại **Project Settings > RiseOn > RemoteConfig** và cấu hình bước khởi động tại **RiseOn > Bootstrap**.
-Dev bấm **Create settings** để tạo asset; mở trang chỉ đọc trạng thái, không tạo asset.
+Configure this package in **Project Settings > RiseOn > RemoteConfig** and startup in **RiseOn > Bootstrap**. Opening the page only reads existing state; choose **Create settings** to create the authoring asset.
 
-## Mục lục
+## Contents
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-- [Cài đặt của project](#cài-đặt-của-project)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Overview](#overview)
+- [Quick start](#quick-start)
+- [Project settings](#project-settings)
+- [Fetch failures](#fetch-failures)
+- [Firebase console synchronization](#firebase-console-synchronization)
+- [Components](#components)
+- [Startup profiles](#startup-profiles)
+- [Change log](#change-log)
+- [License](#license)
 
-## Yêu cầu
+## Requirements
 
-| Phụ thuộc | Version tối thiểu | Cách có | Dev dùng cho |
+| Dependency | Minimum version | Installation | Purpose |
 |---|---|---|---|
-| Unity | 6000.3 | Dev cài qua Unity Hub | Dev mở và build project |
-| Odin Inspector | Bản hỗ trợ Unity 6000.3 | Dev cài từ Asset Store | Dev dùng trang settings; thiếu Odin chỉ assembly Requirements báo lỗi |
-| `com.riseon.firebase` | 6.0.0 | Package Manager tự lấy từ registry RiseOn | Dev chạy Firebase trước Remote Config |
-| `com.riseon.core` | 6.0.0 | Package Manager tự lấy từ registry RiseOn | Dev dùng controls và refactor trong Editor |
-| `com.google.firebase.remote-config` | 13.17.0 | Package Manager tự lấy từ registry RiseOn | Dev fetch, activate và nghe cập nhật native |
-| `com.cysharp.unitask` | 2.5.11 | Package Manager tự lấy từ OpenUPM | Dev await API runtime của pack |
-| `com.riseon.bootstrap` | 4.0.0 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
+| Unity | 6000.7.0f1 | Unity Hub | Editor and Player builds |
+| Odin Inspector | 4.1, ODIN_INSPECTOR_4_1 | Asset Store | Settings UI; without Odin only the Requirements assembly reports the missing dependency |
+| `com.riseon.firebase` | 8.0.9 | RiseOn registry | Firebase readiness before Remote Config |
+| `com.riseon.core` | 8.0.19 | RiseOn registry | Shared Editor controls, tests and refactoring |
+| `com.google.firebase.remote-config` | 13.17.0 | RiseOn registry | Native fetch, activate and live updates |
+| `com.cysharp.unitask` | 2.5.11 | OpenUPM | Async runtime API |
+| `com.riseon.bootstrap` | 6.0.11 | RiseOn registry | Boot scheduling and recovery |
 
-## Cài đặt
+## Installation
 
-Dev cài Odin trước, rồi thêm các registry còn thiếu vào `Packages/manifest.json`.
-Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ được ưu tiên so với `com.google`.
+Install Odin first, then add any missing registries to `Packages/manifest.json`. The specific `com.google.firebase` scope takes precedence over the broader `com.google` scope.
 
 <!-- riseon:self-install -->
 ```json
@@ -38,108 +39,89 @@ Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ đượ
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.remoteconfig": "3.0.0" }
+  "dependencies": { "com.riseon.remoteconfig": "4.0.14" }
 }
 ```
 <!-- /riseon:self-install -->
 
-Dev dùng source local bằng `"com.riseon.remoteconfig": "file:D:/path/to/RemoteConfig"`.
-Dev cài qua Git URL vẫn khai đủ registry để Package Manager resolve dependency:
+Local development uses `"com.riseon.remoteconfig": "file:D:/path/to/RemoteConfig"`. Git installation uses `https://github.com/riseongamestudio/RemoteConfig.git`; keep the registries above so transitive dependencies can resolve.
 
-```text
-https://github.com/riseongamestudio/RemoteConfig.git
-```
+## Overview
 
-## Tổng quan
+Declare typed parameters in Project Settings > RiseOn > RemoteConfig. Read them through generated `RemoteKeys` properties or `RemoteKey.Get<T>()`. Bootstrap discovers `RemoteConfigSdk.Boot`; by default it blocks gameplay and declares `Requires(FirebaseSdk.Boot)`.
 
-Dev khai tham số có kiểu trong Project Settings > RiseOn > RemoteConfig và đọc qua RemoteKeys hoặc RemoteKey.Get<T>().
-Dev để `RemoteConfigInit.Boot` được Bootstrap phát hiện; step mặc định chặn gameplay và khai prerequisite thật `Requires(FirebaseInit.Boot)`.
-Dev chọn Editor simulation = Success để dùng default trong app, Failure để thử recovery, Native để fetch bằng SDK thật; Native yêu cầu Firebase cũng chọn Native.
+Editor simulation **Success** uses in-app defaults, **Failure** exercises recovery, and **Native** fetches through Firebase. Native mode requires Firebase itself to use Native startup.
 
-## Hướng dẫn nhanh
+## Quick start
 
-1. Dev bấm Create settings, thêm tham số, điền Key/Type/Default/Live/Description.
-2. Dev bấm Apply generated keys để sinh enum RemoteKey và property RemoteKeys.
-3. Dev await outcome của RemoteConfigInit.Boot trước khi đọc key.
+1. Choose Create settings, add parameters and fill Key, Type, Default, Live and Description.
+2. Choose Apply generated keys to generate `RemoteKey` and typed `RemoteKeys` properties.
+3. Await the Boot outcome before reading keys.
 
 ```csharp
 using RiseOn.Bootstrap;
 using RiseOn.RemoteConfig;
 
-var result = await RemoteConfigInit.Boot.WhenReady();
+var result = await RemoteConfigSdk.Boot.WhenReady();
 if (result.Outcome is BootOutcome.Succeeded or BootOutcome.Degraded) {
     int coins = RemoteKeys.coins;
     RemoteKeys.coins.Changed += value => UpdateCoins(value);
 }
 ```
 
-Dev tạo key `coins` kiểu Int để dùng ví dụ này; key có kiểu sai nhận InvalidCastException và key đã xóa nhận KeyNotFoundException.
-Dev đọc key trước ready nhận InvalidOperationException; dev await WaitUntilCompleteAsync trước Boot cũng nhận lỗi rõ.
+Declare an Int key named `coins` for this example. Wrong types throw `InvalidCastException`; removed keys throw `KeyNotFoundException`. Reading a key before readiness, or awaiting `WaitUntilCompleteAsync` before Boot starts, throws `InvalidOperationException`.
 
-## Cài đặt của project
+## Project settings
 
-Dev bấm Create settings để lưu `Assets/RiseOn/RemoteConfig/Resources/RiseOnRemoteConfigSettings.asset`.
-Dev sửa Fetch, Boot, default và Live để lưu asset với Undo; thay đổi định nghĩa key cần Apply generated keys.
-Dev bấm Apply generated keys để ghi `Assets/RiseOn/RemoteConfig/Generated/Keys.RiseOnRemoteConfigGenerator.additionalfile`; Unity recompiles enum và property.
-Dev đổi tên key thì bấm Preview renames, kiểm danh sách scripts và bấm Refactor RemoteKey/RemoteKeys trước Apply generated keys.
-Dev bấm Revert parameter edits để phục hồi snapshot tham số gồm default/Live; Fetch, Boot và scripts đã Refactor giữ nguyên.
-Dev rời trang có key chưa Apply sẽ chọn Apply generated keys hoặc Discard parameter edits trong hộp Unapplied Remote Config keys.
-Dev gặp tham số sai kiểu phải sửa trước Apply; khi có snapshot hợp lệ, dev vẫn có thể Discard parameter edits.
-Dev thấy thông báo thiếu snapshot khi máy chưa giữ bản khớp file sinh; tool giữ edits thay vì hứa Discard dữ liệu không có bản phục hồi.
-Dev sửa scripts đã Refactor qua source control nếu muốn hoàn tác; Undo asset không hoàn tác source refactor.
-Dev xóa key đang dùng phải kiểm danh sách usages trước khi xác nhận.
+Create settings writes `Assets/RiseOn/RemoteConfig/Resources/RiseOnRemoteConfigSettings.asset`. Fetch settings, Boot settings, defaults and Live flags save with Undo. Key definition changes require Apply generated keys.
 
-## Luồng khi mở game
+Apply writes `Assets/RiseOn/RemoteConfig/Generated/Keys.RiseOnRemoteConfigGenerator.additionalfile`; Unity recompiles the enum and properties. To rename a key, preview caller changes and refactor RemoteKey/RemoteKeys before Apply. Revert parameter edits restores the parameter snapshot, including defaults and Live, while preserving Fetch/Boot edits and scripts already refactored.
 
-Dev dùng WaitForFetch khi gameplay cần giá trị mới: step đặt default/settings, fetch rồi activate trước khi ready.
-Dev dùng NextLaunch để activate cache lần mở trước và fetch nền cho lần sau; lỗi fetch nền ghi cảnh báo và không giả thành fetch thành công.
-Dev chọn timeout 3 giây, production interval 720 phút, development interval 0 theo mặc định hiện tại; xem [loading strategies](https://firebase.google.com/docs/remote-config/loading) và [hướng dẫn Unity](https://firebase.google.com/docs/remote-config/unity/get-started).
-Dev bật Live cho tham số cần theo cập nhật; batch sai kiểu giữ toàn bộ giá trị trước đó và báo lỗi.
+Leaving the page with unapplied definitions offers Apply generated keys or Discard parameter edits. Fix invalid parameters before Apply. Import/merge and deletion do not silently generate keys or assign IDs; stale keys block builds. Deletion checks callers and serialized references, including loaded scenes and Prefab Stage.
 
-## Khi fetch lỗi
+The default strategy waits for fetch on the first launch, then activates the previous cache and fetches in the background for a later launch. A failed background fetch logs a warning and is not reported as success. Defaults are a 3-second timeout, a 720-minute production interval and a zero development interval. See [loading strategies](https://firebase.google.com/docs/remote-config/loading) and [Unity setup](https://firebase.google.com/docs/remote-config/unity/get-started).
 
-| Outcome | Dev xử lý |
+Live parameters update together. If any value has an invalid type, the transaction keeps all previous values and reports the failure.
+
+## Fetch failures
+
+| Outcome | Meaning |
 |---|---|
-| Succeeded | Dev dùng giá trị launch; Source phân biệt Editor simulation và Firebase SDK |
-| Failed | Dev đọc Failure.Exception và code/phase trong report; người chơi chọn Retry hoặc Continue qua Bootstrap |
-| Degraded | Dev biết người chơi đã chọn Continue với cache hợp lệ và default cho key thiếu/sai kiểu |
-| NotApplicable | Dev dùng default trong app trên desktop/WebGL; mỗi pack ghi một lỗi lúc Boot và không gọi Firebase native |
-| Skipped | Dev đọc lý do step bị tắt từ Bootstrap; không coi pack ready |
+| Succeeded | Launch values are ready; Source distinguishes simulation from the Firebase SDK |
+| Failed | Failure preserves the SDK exception, code and phase; Bootstrap offers Retry or Continue where supported |
+| Degraded | The player accepted stored values and defaults for missing or invalid remote keys |
+| NotApplicable | Unsupported desktop/WebGL startup keeps defaults, logs once and makes no native Firebase call |
+| Skipped | The profile disabled the step; this is not readiness |
 
-Dev sửa default không hợp lệ trước khi tiếp tục; Continue không che lỗi activate cache hoặc default sai kiểu.
-Dev await WaitUntilCompleteAsync sau attempt thất bại nhận exception; sau Continue thành công dev đọc giá trị đã được chọn.
-Dev build desktop/WebGL không bị prebuild mobile chặn; native readiness vẫn false dù các key giữ default.
+Invalid in-app defaults must be fixed. Continue does not conceal activation failures or invalid defaults. Awaiting `WaitUntilCompleteAsync` after a failed attempt propagates its exception; successful Continue makes the chosen values readable. Desktop/WebGL builds are not blocked by mobile prebuild validation, and native readiness remains false there.
 
-## Kéo và đẩy với Firebase console
+## Firebase console synchronization
 
-Dev chọn project và quyền Console access ở trang Firebase trước khi Pull/Push; công cụ chỉ truy cập khi dev bấm thao tác.
-Dev dùng Pull để xem khác biệt và chọn tham số lấy từ console vào asset; sau đó Apply generated keys nếu định nghĩa key thay đổi.
-Dev dùng Push để xem khác biệt và chọn tham số đăng lên console; xác nhận chỉ áp dụng template đã chọn.
-Dev dùng Service Account để Validate mà không đăng và phát hiện ETag conflict; dev refresh khi có người đăng xen giữa.
-Dev dùng CLI cần biết CLI đăng đè template mới nhất và không có bước Validate riêng.
-Dev giữ key ngoài project và không commit credential.
+Select the project and Console access in Firebase settings before Pull/Push. Requests run only after an explicit action. Pull previews console differences and applies the selected parameters; apply generated keys afterward when definitions changed. A valid Pull preserves ID/Live, supports Undo and validates the full batch before changing the asset. Fractional NUMBER values cannot be imported as Int.
 
-## Thành phần
+Push previews differences and publishes only the selected template. Service Account access supports Validate without publishing and reports ETag conflicts; refresh if another writer published meanwhile. CLI access overwrites the latest template and has no separate Validate operation. Keep credentials outside the project and never commit them.
 
-| API | Dev dùng cho |
+## Components
+
+| API | Purpose |
 |---|---|
-| RemoteConfigInit.Boot | Dev await outcome; Bootstrap giữ dependency Firebase |
-| RemoteKeys / RemoteKey | Dev truy cập key được sinh có kiểu |
-| RemoteValue<T> | Dev đọc Value/DefaultValue và nghe Changed |
-| RemoteConfigInit.IsReady / IsSimulated | Dev phân biệt ready và simulation |
+| `RemoteConfigSdk.Boot` | Startup outcome with a declared Firebase prerequisite |
+| `RemoteKeys` / `RemoteKey` | Generated typed parameter access |
+| `RemoteValue<T>` | Value, DefaultValue and Changed notifications |
+| `RemoteConfigSdk.IsReady` / `IsSimulated` | Readiness and simulation state |
 
-Người bảo trì kiểm bản này cùng Core 6.0.0; project kiểm phát hành cài Core từ registry RiseOn theo bảng dependency. Người viết test dùng assembly `RiseOn.Core.TestSupport` để bảo vệ file/meta và dọn folder do test tạo.
+The verified minimum closure uses Core 8.0.19. Tests use `RiseOn.Core.TestSupport` to protect file/meta ownership and clean up folders they create. See [generator instructions](https://github.com/riseongamestudio/RemoteConfig/blob/main/Generator~/README.md) for source/DLL parity and contract checks.
 
-## Lịch sử thay đổi
+## Startup profiles
 
-Dev nâng cấp xem [CHANGELOG.md](CHANGELOG.md) và thực hiện các bước trong mục Unreleased.
+Configure enabled/blocking/background state, predecessors, weight, text, failure actions and slow thresholds in **Project Settings > RiseOn > Bootstrap**, per profile. The pack declares defaults through `CreateDefaults()` and mandatory prerequisites; its business settings remain in its own asset.
 
-## Profile khởi động
+Auto starts Boot once from the first scene, using Default when no profile is assigned. For explicit startup, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after applying profile keys. Repeating the same profile returns the same `BootRun`. Await `BootstrapSdk.Completed` for blocking steps or the relevant `BootStep.WhenReady()` for its outcome. Waiting before startup or for a disabled step reports a clear error. A different profile after activation is rejected. Snapshot/Report also expose background steps.
 
-Dev cấu hình bật/tắt, chặn/nền, predecessor, weight, text, action lỗi và ngưỡng chậm trong **Project Settings > RiseOn > Bootstrap**, theo từng profile. Pack chỉ khai `CreateDefaults()` và dependency bắt buộc; settings nghiệp vụ vẫn thuộc pack này.
+## Change log
 
-Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene chưa gán dùng Default). Dev muốn kích hoạt chủ động tắt Auto và gọi `BootSdk.Start(BootProfiles.Gameplay)` sau khi Apply profile keys; hàm trả ngay cùng `BootRun` khi gọi lại cùng profile. Dev `await BootSdk.Completed` để chờ bước chặn hoặc gọi `WhenReady()` trên BootStep tương ứng của pack để đọc kết quả bước. Chờ trước kích hoạt hoặc bước bị tắt báo lỗi rõ; profile khác sau kích hoạt bị từ chối. Dev đọc Snapshot/Report để xem cả bước nền.
+See [CHANGELOG.md](CHANGELOG.md), including the migration notes under Unreleased.
 
-## Giấy phép
+## License
 
-Dev phân phối xem giấy phép MIT trong [LICENSE.md](LICENSE.md).
+See the MIT license in [LICENSE.md](LICENSE.md).
