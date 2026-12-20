@@ -1,64 +1,73 @@
-# Lịch sử thay đổi
+# Change log
 
-Mọi thay đổi đáng kể của `com.riseon.remoteconfig` được ghi ở đây. Định dạng theo
-[Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
-[Semantic Versioning](https://semver.org/lang/vi/).
+All notable changes to `com.riseon.remoteconfig` are recorded here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Reconcile canonical RemoteConfigSdk/FirebaseSdk and Utility API names with the served runtime; retain current settings UI folding and balanced GUI state fixes.
+- Restore Unity 6.7 scene-handle validation with ulong identities and compile the actual RemoteKeys runtime contract in generator checks.
+- Retain the default branch's detailed setup, recovery and console workflow documentation and complete release history in English.
+
+## [4.0.14] - 2026-12-20
+
+- Retarget to Unity 6000.7 and publish the canonical `com.riseon.remoteconfig` / `RiseOn.RemoteConfig` identity and RemoteConfigSdk startup.
+- Pin the Firebase 8.0.9, Core 8.0.19 and Bootstrap 6.0.11 dependency closure.
+
+## [4.0.12] - 2026-12-19
+
+- Publish the Unity 6.7 Firebase Remote Config package line.
+
 ## [3.0.0] - 2026-12-08
 
+### Changed
 
-### Thay đổi
-
-- Dev cấu hình lịch boot theo profile của Bootstrap 4.0.0; pack khai mặc định qua `CreateDefaults()` và giữ cấu hình nghiệp vụ riêng.
-- Consumer nhận lỗi rõ khi chờ trước kích hoạt hoặc khi profile tắt step; dependency RiseOn khớp các version đã kiểm trong sandbox local.
+- Configure Boot scheduling through Bootstrap 4.0.0 profiles; declare defaults through CreateDefaults and keep business settings in this package.
+- Waiting before activation or for a disabled step reports a clear error. RiseOn dependencies match the versions checked in the local sandbox.
 
 ## [2.0.2] - 2026-12-08
 
-### Sửa
+### Fixed
 
-- Người bảo trì dùng Core 6.0.0 cho helper test và điều phối rename dùng chung; không còn bản sao FileGuard hoặc compiler runner trong pack.
-
+- Use Core 6.0.0 for shared test helpers and rename coordination, removing private copies of FileGuard and the compiler runner.
 
 ## [2.0.1] - 2026-12-07
 
-### Thay đổi
+### Changed
 
-- Developer cài Bootstrap 3.0.1 và Core 5.1.3 theo bảng README; Core 5.1.3 chạy phân tích CodeRename của nút Apply key names trong thời hạn.
-- Developer có Boot Failed kèm Retry thấy lỗi khởi động đúng một lần; người gọi `WaitUntilCompleteAsync` vẫn nhận exception.
+- Require Bootstrap 3.0.1 and Core 5.1.3; Core bounds CodeRename analysis used by Apply key names.
+- Report startup failure once when Boot exposes Failed/Retry; WaitUntilCompleteAsync still propagates the exception.
 
 ## [2.0.0] - 2026-12-06
 
-- Dev cấu hình Error title / Error message trong Bootstrap cho lỗi Remote Config; báo cáo vẫn giữ lỗi SDK. Dev chỉnh Editor simulation trong mục Fetch; người bảo trì kiểm cùng Firebase Core 5.0.0.
-- Dev tích hợp dùng `RemoteConfigInit.Boot` qua Bootstrap; step mặc định bật, chặn gameplay và báo outcome theo contract BootResult.
-- Dev bỏ lời gọi PopResultAsync và các callback Retry/Continue của result; dev xử lý recovery qua Bootstrap và lấy task WhenReady mới sau Retry.
-- Dev cài Bootstrap tối thiểu 3.0.0 và Core tối thiểu 5.1.1; dev gọi API trước Boot nhận lỗi rõ thay vì chờ ngầm.
-- Dev tạo settings tại `Assets/RiseOn/RemoteConfig/Resources/`; dev chuyển asset cũ từ `Assets/RiseOn/Resources/` bằng Project window, giữ `.meta`, trước khi build mobile.
-- Dev cài Firebase tối thiểu 5.0.0 cùng đợt; RemoteConfigInit.Boot khai Requires(FirebaseInit.Boot). Dev chọn simulation qua step; Native yêu cầu Firebase Native.
-- Dev dùng Project/RiseOn/RemoteConfig và chuyển file key từ `Assets/RiseOn/RemoteConfig/` vào `Assets/RiseOn/RemoteConfig/Generated/`, giữ `.meta`, rồi Apply generated keys.
-- Dev chọn Apply generated keys hoặc Discard parameter edits khi rời trang có key chưa Apply; Revert parameter edits phục hồi snapshot gồm default/Live, giữ Fetch/Boot và source đã Refactor.
-- Dev dùng Continue qua Bootstrap để chấp nhận cache/default với outcome Degraded; lỗi activate cache/default vẫn Failed. Desktop/WebGL giữ default, NotApplicable và một lỗi lúc Boot.
-
+- Configure error title/message through Bootstrap while preserving the SDK exception; Editor simulation is configured under Fetch. This wave was checked with Firebase Core 5.0.0.
+- Integrate RemoteConfigSdk.Boot through Bootstrap, enabled and blocking by default with BootResult outcomes. Replace PopResultAsync and result Retry/Continue callbacks with Bootstrap recovery, obtaining a new WhenReady task after Retry.
+- Require Bootstrap 3.0.0 and Core 5.1.1. Calls before Boot report errors instead of waiting implicitly.
+- Create settings in `Assets/RiseOn/RemoteConfig/Resources/`; move older assets from `Assets/RiseOn/Resources/` with their metas before mobile builds.
+- Require Firebase 5.0.0 from the same wave. Boot declares Requires(FirebaseSdk.Boot); Native mode requires Firebase Native startup.
+- Use Project/RiseOn/RemoteConfig and move key input to `Assets/RiseOn/RemoteConfig/Generated/` with its meta, then Apply generated keys.
+- Leaving unapplied keys offers Apply or Discard. Revert parameter edits restores defaults/Live while preserving Fetch/Boot and refactored source.
+- Continue accepts cache/defaults with Degraded; invalid activation or defaults still fail. Desktop/WebGL keeps defaults, returns NotApplicable and logs once at Boot.
 
 ## [1.0.1] - 2026-12-05
 
-### Sửa lỗi
+### Fixed
 
-- Dev build desktop/WebGL có thể giữ pack mà không cấu hình Firebase mobile. Game nhận `RemoteConfigInitUnsupported` và dùng default trong app; Remote Config ghi đúng một lỗi khởi tạo mỗi lần mở game, không fetch hoặc ghi lỗi lặp khi game đọc key.
-- Dev nâng dependency Firebase Core tối thiểu lên 4.1.0 để build desktop/WebGL đi qua kiểm cấu hình mobile; Core tối thiểu lên 4.2.0 để trang cài đặt dùng API CodeRename hiện hành. Dev giữ API và asset Remote Config hiện có; game trên mobile/Editor vẫn chờ Firebase ready, kể cả sau lần init lỗi.
+- Desktop/WebGL builds can retain this package without mobile Firebase setup. Startup returns an unsupported result, keeps defaults and logs once per launch without repeated fetch attempts or read errors.
+- Require Firebase Core 4.1.0 for platform-aware validation and Core 4.2.0 for current CodeRename APIs. Mobile/Editor startup still awaits Firebase readiness, including after a failed initialization attempt.
 
 ## [1.0.0] - 2026-12-05
 
-### Sửa lỗi
+### Fixed
 
-- Game nhận failure khi giá trị launch sai kiểu; gate chờ retry hoặc Continue. Batch live sai giữ các giá trị trước đó và log lỗi. Dev sửa default sai kiểu thay vì nhận giá trị thay thế; game chủ động Continue mới dùng default cho remote sai.
-- Dev Pull được validate toàn bộ batch trước khi ghi asset; xung đột NUMBER phân số với Int được báo trong cửa sổ. Pull hợp lệ giữ ID/Live, hỗ trợ Undo và chờ dev Apply keys trên trang settings.
-- Dev import/merge settings hoặc xóa keys không làm pack tự sinh file hay cấp ID. Dev xem cảnh báo trên trang và bấm Apply; build chặn keys lệch.
+- Invalid launch values fail and wait for Retry or Continue. Invalid live batches preserve every prior value and report the error. Invalid defaults must be fixed; only explicit Continue accepts defaults for invalid remote data.
+- Pull validates the full batch before editing the asset, flags fractional NUMBER/Int conflicts, preserves IDs/Live, supports Undo and requires explicit key Apply afterward.
+- Import/merge and deletion never generate files or assign IDs automatically. The settings page shows pending changes and stale keys block builds.
 
-### Nâng cấp từ Firebase Remote Config
+### Migration from Firebase Remote Config
 
-- Dev cài `com.riseon.remoteconfig` từ repo RemoteConfig và gỡ dependency `com.riseon.remoteconfig`; đổi `using RiseOn.RemoteConfig` thành `using RiseOn.RemoteConfig`, đổi tham chiếu assembly bằng tên tương ứng (kể cả `.Editor`); tham chiếu bằng GUID giữ nguyên. `RemoteKeys`, `RemoteKey`, `RemoteValue<T>`, `RemoteConfigInit` và tên các kiểu khác giữ nguyên.
-- Dev mở **Project Settings > RiseOn > Remote Config** hoặc menu **RiseOn > Remote Config**; Firebase giữ cài đặt app, App Check và truy cập console dùng chung.
-- Dev giữ asset settings cùng `.meta`: GUID script và tên resource không đổi. Dev cập nhật chuỗi kiểu có assembly/namespace cũ trong asset, prefab, scene hoặc cấu hình `SerializeReference` sang `RiseOn.RemoteConfig`; pack không cung cấp shim hay MovedFrom.
-- Dev dùng Firebase Core 4.0.1 và Core 4.1.0 từ registry. Người bảo trì dựng generator bằng SDK 8.0.408, lock NuGet và kiểm DLL khớp nguồn trên CI.
+- Install `com.riseon.remoteconfig` from RemoteConfig and remove the former `com.riseon.firebase.remoteconfig` dependency. Replace `RiseOn.Firebase.RemoteConfig` namespaces and assembly references, including Editor, with `RiseOn.RemoteConfig`; GUID references remain stable. Typed key/value contracts retain their names.
+- Open Project Settings > RiseOn > Remote Config or RiseOn > Remote Config. Firebase retains app, App Check and shared console access settings.
+- Preserve settings assets and metas: script GUIDs and resource names stay stable. Update serialized assembly/namespace type strings, including SerializeReference, to RiseOn.RemoteConfig; no shim or MovedFrom is supplied.
+- Use Firebase Core 4.0.1 and Core 4.1.0 from the registry. Generator builds use SDK 8.0.408, locked NuGet and CI source/DLL parity checks.

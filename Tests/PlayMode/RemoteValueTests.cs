@@ -25,10 +25,10 @@ namespace RiseOn.RemoteConfig.Tests {
         [Test]
         public void FailedFetchHandsRetryToOneOwner() {
             var count = 0;
-            var failure = new RemoteConfigInitFailed(new Exception("offline"), false,
-                () => { ++count; return UniTask.FromResult<RemoteConfigInitResult>(new RemoteConfigInitSucceeded()); },
+            var failure = new RemoteConfigSdkFailed(new Exception("offline"), false,
+                () => { ++count; return UniTask.FromResult<RemoteConfigSdkResult>(new RemoteConfigSdkSucceeded()); },
                 () => UniTask.CompletedTask);
-            Assert.That(failure.RetryAsync().GetAwaiter().GetResult(), Is.TypeOf<RemoteConfigInitSucceeded>());
+            Assert.That(failure.RetryAsync().GetAwaiter().GetResult(), Is.TypeOf<RemoteConfigSdkSucceeded>());
             Assert.That(count, Is.EqualTo(1));
             Assert.Throws<InvalidOperationException>(() => failure.RetryAsync());
         }
@@ -36,8 +36,8 @@ namespace RiseOn.RemoteConfig.Tests {
         [Test]
         public void FailedFetchCanContinueOnlyOnce() {
             var count = 0;
-            var failure = new RemoteConfigInitFailed(new Exception("offline"), true,
-                () => UniTask.FromResult<RemoteConfigInitResult>(new RemoteConfigInitSucceeded()),
+            var failure = new RemoteConfigSdkFailed(new Exception("offline"), true,
+                () => UniTask.FromResult<RemoteConfigSdkResult>(new RemoteConfigSdkSucceeded()),
                 () => { ++count; return UniTask.CompletedTask; });
             failure.ContinueAsync().GetAwaiter().GetResult();
             Assert.That(count, Is.EqualTo(1));

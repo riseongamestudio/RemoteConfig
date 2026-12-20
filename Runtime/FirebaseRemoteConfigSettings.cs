@@ -15,7 +15,7 @@ namespace RiseOn.RemoteConfig {
     }
 
     /// <summary>
-    /// The project's Remote Config parameters and fetch settings, edited in Project Settings > RiseOn > Remote Config and kept in a Resources asset that <see cref="RemoteConfigInit"/> reads at launch.
+    /// The project's Remote Config parameters and fetch settings, edited in Project Settings > RiseOn > Remote Config and kept in a Resources asset that <see cref="RemoteConfigSdk"/> reads at launch.
     /// </summary>
     internal sealed class FirebaseRemoteConfigSettings : ScriptableObject {
 
