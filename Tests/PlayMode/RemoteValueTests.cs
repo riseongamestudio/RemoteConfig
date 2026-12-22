@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections;
+using System.Text.RegularExpressions;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.RemoteConfig.Tests {
@@ -20,6 +22,30 @@ namespace RiseOn.RemoteConfig.Tests {
             value.Set(null);
             Assert.That(value.Value, Is.EqualTo(20));
             Assert.That(changes, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void BrokenJsonKeepsThePreviousValueAndWarns() {
+            var value = (RemoteValue<string>)RemoteValue.Create(new RemoteParameter { id = 10, key = "shop", type = RemoteValueType.Json, defaultValue = "{}", live = true });
+            value.Set("[1]");
+            LogAssert.Expect(LogType.Warning, new Regex("shop"));
+            value.Set("{\"a\":");
+            Assert.That(value.Value, Is.EqualTo("[1]"));
+        }
+
+        [Test]
+        public void AThrowingHandlerIsLoggedInFull() {
+            var value = (RemoteValue<int>)RemoteValue.Create(new RemoteParameter { id = 11, key = "lives", type = RemoteValueType.Int, defaultValue = "1" });
+            value.Changed += _ => throw new InvalidOperationException("game handler broke");
+            LogAssert.Expect(LogType.Exception, "InvalidOperationException: game handler broke");
+            value.Set("2");
+            Assert.That(value.Value, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void NonFiniteFloatIsNotAValue() {
+            Assert.That(RemoteValue.ParseFloat("NaN", out _), Is.False);
+            Assert.That(RemoteValue.ParseFloat("Infinity", out _), Is.False);
         }
 
         [Test]

@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 namespace RiseOn.RemoteConfig {
     /// <summary>A parameter's current value, without its type; see <see cref="RemoteValue{T}"/>.</summary>
@@ -43,13 +46,19 @@ namespace RiseOn.RemoteConfig {
                 case RemoteValueType.Int:    return new RemoteValue<int>(parameter, ParseInt);
                 case RemoteValueType.Float:  return new RemoteValue<float>(parameter, ParseFloat);
                 case RemoteValueType.String: return new RemoteValue<string>(parameter, ParseString);
-                case RemoteValueType.Json:   return new RemoteValue<string>(parameter, ParseString);
+                case RemoteValueType.Json:   return new RemoteValue<string>(parameter, ParseJson);
                 default:                     throw new ArgumentOutOfRangeException(nameof(parameter.Type), parameter.Type, null);
             }
 
             static bool ParseString(string text, out string value) {
                 value = text;
                 return true;
+            }
+
+            static bool ParseJson(string text, out string value) {
+                value = text;
+                try { JToken.Parse(text); return true; }
+                catch (JsonReaderException) { return false; }
             }
         }
 
@@ -83,7 +92,7 @@ namespace RiseOn.RemoteConfig {
         }
 
         internal static bool ParseFloat(string text, out float value) {
-            return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+            return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && float.IsFinite(value);
         }
 
     }
@@ -115,13 +124,21 @@ namespace RiseOn.RemoteConfig {
 
         internal override Action Prepare(string text) {
             var value = DefaultValue;
-            if (text != null && !parse(text, out value)) throw new FormatException($"{nameof(RemoteValue)}: {Key} got \"{text}\", which is not a {Type}");
+            if (text != null && !parse(text, out value)) {
+                if (Type is not RemoteValueType.Json) throw new FormatException($"{nameof(RemoteValue)}: {Key} got \"{text}\", which is not a {Type}");
+
+                // A broken payload must not take the rest of the batch with it.
+                Debug.LogWarning($"{nameof(RemoteValue)}: {Key} keeps its previous value, the new one is not JSON");
+                return () => { };
+            }
 
             return () => {
                 if (EqualityComparer<T>.Default.Equals(value, Value)) return;
 
                 Value = value;
-                Changed?.Invoke(value);
+                // A game's handler must not stop the rest of the batch.
+                try { Changed?.Invoke(value); }
+                catch (Exception e) { Debug.LogException(e); }
             };
         }
 

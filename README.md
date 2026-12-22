@@ -91,7 +91,7 @@ Leaving the page with unapplied definitions offers Apply generated keys or Disca
 
 The default strategy waits for fetch on the first launch, then activates the previous cache and fetches in the background for a later launch. A failed background fetch logs a warning and is not reported as success. Defaults are a 3-second timeout, a 720-minute production interval and a zero development interval. See [loading strategies](https://firebase.google.com/docs/remote-config/loading) and [Unity setup](https://firebase.google.com/docs/remote-config/unity/get-started).
 
-Live parameters update together. If any value has an invalid type, the transaction keeps all previous values and reports the failure.
+Live parameters update together. If any value has an invalid type, the transaction keeps all previous values and reports the failure. A JSON parameter whose value does not parse is the exception: it alone keeps its previous value and logs a warning naming the key.
 
 ## Fetch failures
 
