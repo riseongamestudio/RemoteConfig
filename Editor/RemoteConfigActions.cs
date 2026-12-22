@@ -76,8 +76,9 @@ namespace RiseOn.RemoteConfig.Editor {
                 try { return new ActionResult { status = "previewed", changes = backend.Preview(KeysPreview) }; }
                 catch (InvalidOperationException error) { return Error("needsInput", error.Message); }
             }
+            var changes = new List<FileChange>();
             try {
-                var changes = backend.Preview(Descriptor.id);
+                changes = backend.Preview(Descriptor.id);
                 if (plan.preparationJson != Preparation(changes) || !SameChanges(plan.changes, changes))
                     return Error("stalePlan", "Remote Config outputs changed after preview. Preview again.");
                 if (changes.Count == 0) return new ActionResult { status = "noOp" };
@@ -85,10 +86,10 @@ namespace RiseOn.RemoteConfig.Editor {
                 IssueService.RequireMutation();
                 if (Descriptor.id == SettingsCreate) backend.Create(); else backend.ApplyKeys();
                 foreach (var change in changes) {
-                    if (!File.Exists(change.path)) return Error("writeFailed", "Remote Config did not produce a planned output.");
+                    if (!File.Exists(change.path)) return Failed("writeFailed", "Remote Config did not produce a planned output.");
                     var actual = Hash(change.path);
                     if (!string.IsNullOrEmpty(change.afterHash) && change.afterHash != actual)
-                        return Error("writeFailed", "Remote Config output differs from the reviewed preview.");
+                        return Failed("writeFailed", "Remote Config output differs from the reviewed preview.");
                     change.afterHash = actual;
                 }
                 return new ActionResult {
@@ -96,9 +97,19 @@ namespace RiseOn.RemoteConfig.Editor {
                     requiresRecompile = Descriptor.requiresRecompile && changes.Any(change => string.Equals(change.path, RemoteKeysFile.FilePath, StringComparison.OrdinalIgnoreCase)),
                     undo = Descriptor.undo
                 };
-            } catch (InvalidOperationException error) { return Error("needsInput", error.Message); }
-            catch (IOException) { return Error("writeFailed", "Remote Config setup files could not be written. Check file access and preview again."); }
-            catch (UnauthorizedAccessException) { return Error("writeFailed", "Remote Config setup files are not writable. Check file access and preview again."); }
+            } catch (InvalidOperationException error) { return Failed("needsInput", error.Message); }
+            catch (IOException error) { return Failed("writeFailed", "Remote Config setup files could not be written. Check file access and preview again. " + error.Message); }
+            catch (UnauthorizedAccessException error) { return Failed("writeFailed", "Remote Config setup files are not writable. Check file access and preview again. " + error.Message); }
+
+            // A step can fail after it wrote: report what is on disk now.
+            ActionResult Failed(string code, string message) {
+                var written = changes.Where(change => Hash(change.path) != change.beforeHash)
+                    .Select(change => new FileChange(change.path, change.beforeHash, Hash(change.path), change.operation)).ToList();
+                var result = Error(code, message);
+                result.changed = written.Count > 0;
+                result.changes = written;
+                return result;
+            }
         }
 
         string Preparation(IEnumerable<FileChange> changes) => HashText(

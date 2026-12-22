@@ -4,6 +4,7 @@ All notable changes to `com.riseon.remoteconfig` are recorded here, following [K
 
 ## [Unreleased]
 
+- A setup action that fails after it wrote a file reports `changed` and the written files, with the cause.
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - **Breaking:** `RemoteConfigSdk.WaitUntilCompleteAsync` is removed: `await RemoteConfigSdk.Boot.WhenReady(token)` and check `RemoteConfigSdk.IsReady`.
 - A JSON value that does not parse keeps the previous value and logs a warning; a float that is NaN or infinite is rejected.
