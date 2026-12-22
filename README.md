@@ -126,7 +126,7 @@ The verified minimum closure uses Core 8.0.19. Tests use `RiseOn.Core.TestSuppor
 
 Configure enabled/blocking/background state, predecessors, weight, text, failure actions and slow thresholds in **Project Settings > RiseOn > Bootstrap**, per profile. The pack declares defaults through `CreateDefaults()` and mandatory prerequisites; its business settings remain in its own asset.
 
-Auto starts Boot once from the first scene, using Default when no profile is assigned. For explicit startup, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after applying profile keys. Repeating the same profile returns the same `BootRun`. Await `BootstrapSdk.Completed` for blocking steps or the relevant `BootStep.WhenReady()` for its outcome. Waiting before startup or for a disabled step reports a clear error. A different profile after activation is rejected. Snapshot/Report also expose background steps.
+Auto starts Boot once from the first scene, using Default when no profile is assigned. For explicit startup, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after applying profile keys. Repeating the same profile returns the same `BootRun`. Await `BootstrapSdk.WhenReady()` for blocking steps or the relevant `BootStep.WhenReady()` for its outcome. Waiting before startup or for a disabled step reports a clear error. A different profile after activation is rejected. Snapshot/Report also expose background steps.
 
 ## Change log
 
