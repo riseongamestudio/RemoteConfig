@@ -29,7 +29,7 @@ namespace RiseOn.RemoteConfig.Editor {
             AssemblyReloadEvents.beforeAssemblyReload += () => reloading = true;
         }
 
-        [MenuItem("RiseOn/Remote Config", priority = 1)]
+        [MenuItem("RiseOn/Remote Config", priority = 1000)]
         internal static void Open() {
             SettingsService.OpenProjectSettings(PagePath);
         }
