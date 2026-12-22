@@ -4,6 +4,8 @@ All notable changes to `com.riseon.remoteconfig` are recorded here, following [K
 
 ## [Unreleased]
 
+- A JSON value that does not parse keeps the previous value and logs a warning; a float that is NaN or infinite is rejected.
+
 ## [4.0.16] - 2026-12-20
 
 - Match CLI preview to the actual generator transaction for empty catalogs, include new metadata, and verify written files before reporting success.
