@@ -18,33 +18,38 @@ Configure this package in **Project Settings > RiseOn > RemoteConfig** and start
 
 ## Requirements
 
-| Dependency | Minimum version | Installation | Purpose |
-|---|---|---|---|
-| Unity | 6000.7.0f1 | Unity Hub | Editor and Player builds |
-| Odin Inspector | 4.1, ODIN_INSPECTOR_4_1 | Asset Store | Settings UI; without Odin only the Requirements assembly reports the missing dependency |
-| `com.riseon.firebase` | 8.0.9 | RiseOn registry | Firebase readiness before Remote Config |
-| `com.riseon.core` | 8.0.19 | RiseOn registry | Shared Editor controls, tests and refactoring |
-| `com.google.firebase.remote-config` | 13.17.0 | RiseOn registry | Native fetch, activate and live updates |
-| `com.cysharp.unitask` | 2.5.11 | OpenUPM | Async runtime API |
-| `com.riseon.bootstrap` | 6.0.11 | RiseOn registry | Boot scheduling and recovery |
+| Dependency | Installation | Purpose |
+|---|---|---|
+| Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
+| [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Settings page |
+| `com.riseon.firebase` | Automatic, RiseOn registry | Firebase must be ready before Remote Config |
+| `com.google.firebase.remote-config` | Automatic, RiseOn registry | Native fetch, activate and live updates |
+| `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
+| `com.unity.nuget.newtonsoft-json` | Automatic, Unity registry | JSON |
+| `com.riseon.core` | Automatic, RiseOn registry | Editor controls, tests and refactoring |
+| `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot steps and startup order |
 
 ## Installation
 
-Install Odin first, then add any missing registries to `Packages/manifest.json`. The specific `com.google.firebase` scope takes precedence over the broader `com.google` scope.
+Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep the registries and packages the project already has.
 
 <!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
-    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.remoteconfig": "4.0.16" }
+  "dependencies": {
+    "com.riseon.remoteconfig": "4.0.16"
+  }
 }
 ```
 <!-- /riseon:self-install -->
 
-Local development uses `"com.riseon.remoteconfig": "file:D:/path/to/RemoteConfig"`. Git installation uses `https://github.com/riseongamestudio/RemoteConfig.git`; keep the registries above so transitive dependencies can resolve.
+Git: in Package Manager, choose **Add package from git URL** and enter `https://github.com/riseongamestudio/RemoteConfig.git`. Keep the registries above: the dependencies come from them.
+
+Local: set the dependency to a `file:` path, `"com.riseon.remoteconfig": "file:D:/path/to/RemoteConfig"`. Keep the registries above: the dependencies come from them.
 
 ## Overview
 
@@ -120,7 +125,7 @@ Push previews differences and publishes only the selected template. Service Acco
 | `RemoteValue<T>` | Value, DefaultValue and Changed notifications |
 | `RemoteConfigSdk.IsReady` / `IsSimulated` | Readiness and simulation state |
 
-The verified minimum closure uses Core 8.0.19. Tests use `RiseOn.Core.TestSupport` to protect file/meta ownership and clean up folders they create. See [generator instructions](https://github.com/riseongamestudio/RemoteConfig/blob/main/Generator~/README.md) for source/DLL parity and contract checks.
+Tests use `RiseOn.Core.TestSupport` to protect file/meta ownership and clean up folders they create. See [generator instructions](https://github.com/riseongamestudio/RemoteConfig/blob/main/Generator~/README.md) for source/DLL parity and contract checks.
 
 ## Startup profiles
 
