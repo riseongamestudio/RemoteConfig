@@ -6,6 +6,7 @@ All notable changes to `com.riseon.remoteconfig` are recorded here, following [K
 
 - A JSON value that does not parse keeps the previous value and logs a warning; a float that is NaN or infinite is rejected.
 - The menu item is no longer separated from other packs by a line.
+- An exception a game's Changed handler throws is logged in full and no longer stops the other values from applying.
 
 ## [4.0.16] - 2026-12-20
 

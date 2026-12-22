@@ -136,7 +136,9 @@ namespace RiseOn.RemoteConfig {
                 if (EqualityComparer<T>.Default.Equals(value, Value)) return;
 
                 Value = value;
-                Changed?.Invoke(value);
+                // A game's handler must not stop the rest of the batch.
+                try { Changed?.Invoke(value); }
+                catch (Exception e) { Debug.LogException(e); }
             };
         }
 

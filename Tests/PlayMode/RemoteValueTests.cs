@@ -34,6 +34,15 @@ namespace RiseOn.RemoteConfig.Tests {
         }
 
         [Test]
+        public void AThrowingHandlerIsLoggedInFull() {
+            var value = (RemoteValue<int>)RemoteValue.Create(new RemoteParameter { id = 11, key = "lives", type = RemoteValueType.Int, defaultValue = "1" });
+            value.Changed += _ => throw new InvalidOperationException("game handler broke");
+            LogAssert.Expect(LogType.Exception, "InvalidOperationException: game handler broke");
+            value.Set("2");
+            Assert.That(value.Value, Is.EqualTo(2));
+        }
+
+        [Test]
         public void NonFiniteFloatIsNotAValue() {
             Assert.That(RemoteValue.ParseFloat("NaN", out _), Is.False);
             Assert.That(RemoteValue.ParseFloat("Infinity", out _), Is.False);
