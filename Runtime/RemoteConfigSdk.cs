@@ -17,38 +17,22 @@ using Firebase.RemoteConfig;
 namespace RiseOn.RemoteConfig {
     /// <summary>Consumer state for the pack startup owned by its Bootstrap step.</summary>
     public static class RemoteConfigSdk {
-        private static UniTaskCompletionSource completion = new();
         internal static readonly RemoteConfigSdkBootStep boot = new();
         public static BootStep Boot => boot;
         public static bool IsSimulated { get; private set; }
         internal static bool IsUnsupported { get; private set; }
         public static bool IsReady { get; private set; }
-        private static bool started;
         private static Attempt                 current    = new();
 #if HAS_FIREBASE_SDK
         private static bool                    configured;
         private static FirebaseRemoteConfig    listening;
 #endif
 
-        /// <summary>Waits for the current Boot attempt; throws before Boot or when that attempt fails.</summary>
-        public static UniTask WaitUntilCompleteAsync() {
-            if (!started) throw new InvalidOperationException("Run RemoteConfigSdk.Boot first.");
-            return ReadCompletionAsync(current, completion);
-
-            static async UniTask ReadCompletionAsync(Attempt attempt, UniTaskCompletionSource completed) {
-                var result = await attempt.Result.Task;
-                if (result is RemoteConfigSdkFailed failed && !IsReady) throw failed.Error;
-                await completed.Task;
-            }
-        }
-
         internal static async UniTask<RemoteConfigSdkResult> StartAsync(CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            started = true;
             IsReady = false;
             IsSimulated = false;
             current = new Attempt { Token = token };
-            completion = new();
             var attempt = current;
             try {
                 Run();
@@ -59,11 +43,9 @@ namespace RiseOn.RemoteConfig {
         // Static state outlives a play session when the Editor skips the domain reload.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void ResetStatics() {
-            started = false;
             IsUnsupported = false;
             IsReady = false;
             IsSimulated = false;
-            completion = new UniTaskCompletionSource();
             current    = new Attempt();
 #if HAS_FIREBASE_SDK
             configured = false;
@@ -78,7 +60,6 @@ namespace RiseOn.RemoteConfig {
                 Debug.LogError($"{nameof(RemoteConfigSdk)}: Remote Config does not run on {Application.platform}; every value keeps its in-app default");
                 IsUnsupported = true;
                 current.Result.TrySetResult(new RemoteConfigSdkUnsupported());
-                completion.TrySetResult();
                 return;
             }
 
@@ -90,8 +71,6 @@ namespace RiseOn.RemoteConfig {
                 RemoteValues.Apply(RemoteValues.All, _ => null);
                 IsReady = true;
                 IsSimulated = true;
-                completion.TrySetResult();
-
                 current.Result.TrySetResult(new RemoteConfigSdkSucceeded());
                 return;
             }
@@ -180,7 +159,6 @@ namespace RiseOn.RemoteConfig {
                             EnsureCurrent(attempt);
                             RemoteValues.Apply(RemoteValues.All, _ => null);
                             IsReady = true;
-                            completion.TrySetResult();
                             return;
                         }
 
@@ -264,7 +242,6 @@ namespace RiseOn.RemoteConfig {
             try {
                 RemoteValues.Apply(values, read, useDefaults);
                 IsReady = true;
-                completion.TrySetResult();
                 return new RemoteConfigSdkSucceeded();
             } catch (Exception e) {
                 Debug.LogError($"{nameof(RemoteConfigSdk)}: applying launch values failed ({e.Message}); waiting for a retry or continue");
@@ -277,7 +254,6 @@ namespace RiseOn.RemoteConfig {
             IsReady = true;
             IsSimulated = true;
             current.Result.TrySetResult(new RemoteConfigSdkSucceeded());
-            completion.TrySetResult();
             return UniTask.CompletedTask;
         }
 

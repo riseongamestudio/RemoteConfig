@@ -69,7 +69,7 @@ if (result.Outcome is BootOutcome.Succeeded or BootOutcome.Degraded) {
 }
 ```
 
-Declare an Int key named `coins` for this example. Wrong types throw `InvalidCastException`; removed keys throw `KeyNotFoundException`. Reading a key before readiness, or awaiting `WaitUntilCompleteAsync` before Boot starts, throws `InvalidOperationException`.
+Declare an Int key named `coins` for this example. Wrong types throw `InvalidCastException`; removed keys throw `KeyNotFoundException`. Reading a key before readiness throws `InvalidOperationException`: `await RemoteConfigSdk.Boot.WhenReady(token)` and check `RemoteConfigSdk.IsReady` first.
 
 ## Project settings
 
@@ -103,7 +103,7 @@ Live parameters update together. If any value has an invalid type, the transacti
 | NotApplicable | Unsupported desktop/WebGL startup keeps defaults, logs once and makes no native Firebase call |
 | Skipped | The profile disabled the step; this is not readiness |
 
-Invalid in-app defaults must be fixed. Continue does not conceal activation failures or invalid defaults. Awaiting `WaitUntilCompleteAsync` after a failed attempt propagates its exception; successful Continue makes the chosen values readable. Desktop/WebGL builds are not blocked by mobile prebuild validation, and native readiness remains false there.
+Invalid in-app defaults must be fixed. Continue does not conceal activation failures or invalid defaults. After a failed attempt `IsReady` is false and the Boot result carries the exception; successful Continue makes the chosen values readable. Desktop/WebGL builds are not blocked by mobile prebuild validation, and native readiness remains false there.
 
 ## Firebase console synchronization
 

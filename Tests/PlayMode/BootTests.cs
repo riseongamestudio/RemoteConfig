@@ -9,7 +9,7 @@ namespace RiseOn.RemoteConfig.Tests {
         private EditorStartup previous;
         [SetUp] public void Setup() { previous = FirebaseRemoteConfigSettings.Current.editorStartup; RemoteConfigSdk.ResetStatics(); }
         [TearDown] public void Cleanup() { FirebaseRemoteConfigSettings.Current.editorStartup = previous; RemoteConfigSdk.ResetStatics(); }
-        [Test] public void BeforeBootFailsWithoutStarting() { Assert.Throws<InvalidOperationException>(() => RemoteConfigSdk.WaitUntilCompleteAsync()); Assert.That(RemoteConfigSdk.IsReady, Is.False); }
+        [Test] public void BeforeBootNothingIsReady() { Assert.That(RemoteConfigSdk.IsReady, Is.False); }
         [Test] public async Task SuccessComesFromSimulationAndBlocksByDefault() {
             FirebaseRemoteConfigSettings.Current.editorStartup = EditorStartup.Success;
             Assert.That(RemoteConfigSdk.Boot.CreateDefaults().Background, Is.False);
@@ -17,7 +17,6 @@ namespace RiseOn.RemoteConfig.Tests {
             Assert.That(result.Outcome, Is.EqualTo(BootOutcome.Succeeded));
             Assert.That(result.Source, Is.EqualTo("Editor simulation"));
             Assert.That(RemoteConfigSdk.IsReady, Is.True);
-            await RemoteConfigSdk.WaitUntilCompleteAsync();
         }
         [Test] public async Task FailurePreservesExceptionAndRetryUsesNewAttempt() {
             FirebaseRemoteConfigSettings.Current.editorStartup = EditorStartup.Failure;

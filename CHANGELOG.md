@@ -5,6 +5,7 @@ All notable changes to `com.riseon.remoteconfig` are recorded here, following [K
 ## [Unreleased]
 
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
+- **Breaking:** `RemoteConfigSdk.WaitUntilCompleteAsync` is removed: `await RemoteConfigSdk.Boot.WhenReady(token)` and check `RemoteConfigSdk.IsReady`.
 - A JSON value that does not parse keeps the previous value and logs a warning; a float that is NaN or infinite is rejected.
 - The menu item is no longer separated from other packs by a line.
 - An exception a game's Changed handler throws is logged in full and no longer stops the other values from applying.
