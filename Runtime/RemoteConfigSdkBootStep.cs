@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using RiseOn.Bootstrap;
 using UnityEngine;
 using RiseOn.Firebase;
@@ -22,7 +22,7 @@ namespace RiseOn.RemoteConfig {
             declaration.Requires(FirebaseSdk.Boot);
             declaration.Stages<RemoteConfigBootStage>();
         }
-        public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+        public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
             try {
                 context?.Begin(RemoteConfigBootStage.Load);
                 context?.Indeterminate();
@@ -38,7 +38,7 @@ namespace RiseOn.RemoteConfig {
             } catch (OperationCanceledException) { return BootResult.Canceled("RemoteConfig startup canceled"); }
             catch (Exception error) { return Failure(error); }
         }
-        public override async Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
+        public override async UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
             if (action is BootAction.Retry) return await ExecuteAsync(context, token);
             if (action is not BootAction.Continue || failure == null) throw new InvalidOperationException("No Remote Config failure can be continued.");
             try {
