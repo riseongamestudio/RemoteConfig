@@ -2,6 +2,7 @@
   "name": "RiseOn.RemoteConfig.Editor",
   "rootNamespace": "RiseOn.RemoteConfig.Editor",
   "references": [
+    "RiseOn.Bootstrap.Editor",
     "RiseOn.Firebase",
     "RiseOn.Firebase.Editor",
     "RiseOn.RemoteConfig",

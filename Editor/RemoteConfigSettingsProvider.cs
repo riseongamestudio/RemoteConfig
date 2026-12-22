@@ -81,8 +81,6 @@ namespace RiseOn.RemoteConfig.Editor {
 
         /// <summary>The whole page for one settings asset.</summary>
         internal static void Draw(FirebaseRemoteConfigSettings settings) {
-            if (HelpBoxUtility.Draw("Remote Config starts through Bootstrap and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info, new GUIContent("Configure startup"))) SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap");
-
             // The same problems stop the build.
             if (OutsideResources() is { } outside && HelpBoxUtility.Draw(outside, MessageType.Error, new GUIContent("Move it"))) {
                 MoveSettings();
@@ -93,6 +91,7 @@ namespace RiseOn.RemoteConfig.Editor {
                 SessionState.SetBool("RiseOn.RemoteConfig.Parameters", true);
                 SettingsFocus.Request(settings, $"{nameof(FirebaseRemoteConfigSettings.parameters)}.Array.data[{issue.Index}].{issue.Field}");
             }
+            RiseOn.Bootstrap.Editor.BootSettingsNavigation.DrawLink(RemoteConfigSdk.Boot);
             DrawRenames(settings);
 
             // The page's edits until they are applied or reverted; otherwise Unity stopping before the write, or a file edited by hand.
