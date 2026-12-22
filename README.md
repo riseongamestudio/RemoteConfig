@@ -66,11 +66,17 @@ Editor simulation **Success** uses in-app defaults, **Failure** exercises recove
 ```csharp
 using RiseOn.Bootstrap;
 using RiseOn.RemoteConfig;
+using UnityEngine;
 
-var result = await RemoteConfigSdk.Boot.WhenReady();
-if (result.Outcome is BootOutcome.Succeeded or BootOutcome.Degraded) {
-    int coins = RemoteKeys.coins;
-    RemoteKeys.coins.Changed += value => UpdateCoins(value);
+public sealed class CoinSetting : MonoBehaviour {
+    // RemoteKeys.coins is generated from your key "coins" (int).
+    private async void Start() {
+        var result = await RemoteConfigSdk.Boot.WhenReady();
+        if (result.Outcome is BootOutcome.Succeeded or BootOutcome.Degraded) {
+            int coins = RemoteKeys.coins;
+            RemoteKeys.coins.Changed += value => Debug.Log(value);
+        }
+    }
 }
 ```
 
