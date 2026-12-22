@@ -2,7 +2,7 @@
 
 All notable changes to `com.riseon.remoteconfig` are recorded here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [5.0.0] - 2026-12-23
 
 - A setup action that fails after it wrote a file reports `changed` and the written files, with the cause.
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
