@@ -41,7 +41,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.remoteconfig": "5.0.0"
+    "com.riseon.remoteconfig": "6.0.0"
   }
 }
 ```
@@ -109,12 +109,12 @@ Live parameters update together. If any value has an invalid type, the transacti
 | Outcome | Meaning |
 |---|---|
 | Succeeded | Launch values are ready; Source distinguishes simulation from the Firebase SDK |
-| Failed | Failure preserves the SDK exception, code and phase; Bootstrap offers Retry or Continue where supported |
-| Degraded | The player accepted stored values and defaults for missing or invalid remote keys |
+| Failed | The step ended without values. Failure preserves the SDK exception, code and phase |
+| Degraded | The fetch or setup failed and the game went on with the stored values, or the defaults |
 | NotApplicable | Unsupported desktop/WebGL startup keeps defaults, logs once and makes no native Firebase call |
 | Skipped | The profile disabled the step; this is not readiness |
 
-Invalid in-app defaults must be fixed. Continue does not conceal activation failures or invalid defaults. After a failed attempt `IsReady` is false and the Boot result carries the exception; successful Continue makes the chosen values readable. Desktop/WebGL builds are not blocked by mobile prebuild validation, and native readiness remains false there.
+**On failure** in the Remote Config step on **Project Settings > RiseOn > Bootstrap** decides what follows a failure. By default the game continues with the stored values, or with the defaults if they cannot be read. Going on makes the values readable and `IsReady` true; the Boot result is Degraded and carries the exception. Desktop/WebGL builds are not blocked by mobile prebuild validation, and native readiness remains false there.
 
 ## Firebase console synchronization
 

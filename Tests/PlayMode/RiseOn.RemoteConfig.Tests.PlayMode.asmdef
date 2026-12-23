@@ -5,6 +5,7 @@
     "RiseOn.RemoteConfig",
     "UniTask",
     "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Testing",
     "RiseOn.Firebase"
   ],
   "includePlatforms": [],

@@ -40,6 +40,12 @@ namespace RiseOn.RemoteConfig {
             } catch (Exception error) { attempt.Fail(error); throw; }
         }
 
+        /// <summary>Makes every value readable with its in-app default, for a game that goes on after loading failed.</summary>
+        internal static void UseDefaults() {
+            RemoteValues.Apply(RemoteValues.All, _ => null);
+            IsReady = true;
+        }
+
         // Static state outlives a play session when the Editor skips the domain reload.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void ResetStatics() {
